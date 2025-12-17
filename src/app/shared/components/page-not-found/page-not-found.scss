@@ -1,0 +1,45 @@
+// Contenedor principal para que el footer quede siempre abajo
+:host {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh; // Ocupa toda la pantalla
+}
+
+.error-container {
+    flex-grow: 1; // Empuja el footer hacia abajo
+    padding: 3rem 1rem;
+    background-color: #f8f9fa; // Un gris muy clarito para que resalte el blanco del Welcome
+
+    .display-1 {
+        font-size: 10rem;
+        letter-spacing: -5px;
+        color: #212529;
+        
+        @media (max-width: 576px) {
+            font-size: 6rem;
+        }
+    }
+
+    .bi-geo-fill {
+        animation: float 3s ease-in-out infinite;
+    }
+}
+
+// Animación sutil para el icono
+@keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+    100% { transform: translateY(0px); }
+}
+
+.btn-danger {
+    background-color: #dc3545;
+    border: none;
+    transition: all 0.3s ease;
+
+    &:hover {
+        background-color: #a71d2a;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+    }
+}

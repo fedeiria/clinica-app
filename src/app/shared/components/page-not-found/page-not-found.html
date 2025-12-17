@@ -1,0 +1,45 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-bold d-flex align-items-center" routerLink="/">
+      <i class="bi bi-plus-circle-fill me-2 text-danger"></i>
+      Clínica App
+    </a>
+  </div>
+</nav>
+
+<main class="error-container d-flex align-items-center justify-content-center bg-light">
+  <div class="container text-center">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-6">
+        
+        <div class="mb-4">
+            <i class="bi bi-geo-fill text-danger display-1 opacity-25"></i>
+        </div>
+
+        <h1 class="display-1 fw-bold text-dark mb-0">404</h1>
+        <h2 class="h3 fw-bold text-secondary mb-4">¡Ups! Te has perdido en los pasillos.</h2>
+        
+        <p class="lead text-muted mb-5">
+          La página que buscas no existe o fue movida a otro consultorio. 
+          No te preocupes, te ayudamos a volver a la recepción.
+        </p>
+
+        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
+          <button class="btn btn-danger btn-lg px-5 shadow-sm" (click)="navigateBack()">
+            Volver al Inicio
+          </button>
+          <button class="btn btn-outline-dark btn-lg px-4" routerLink="/login">
+            Ir al Login
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="bg-dark text-white-50 py-4 mt-auto">
+  <div class="container text-center">
+    <p class="mb-0 small">&copy; 2025 Clínica Online. Todos los derechos reservados.</p>
+  </div>
+</footer>

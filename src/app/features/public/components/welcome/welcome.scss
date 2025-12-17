@@ -1,0 +1,45 @@
+.header-section {
+  background: linear-gradient(135deg, #dc3545 0%, #a71d2a 100%);
+  min-height: 80vh;
+  padding: 4rem 0;
+}
+
+.header-icon {
+  font-size: 15rem;
+  opacity: 0.2;
+}
+
+.navbar {
+  .navbar-brand {
+    font-size: 1.5rem;
+  }
+}
+
+// Efecto suave para las cards de info
+.shadow-sm {
+  transition: transform 0.3s ease;
+  &:hover {
+    transform: translateY(-5px);
+  }
+}
+
+.footer {
+  .hover-link {
+    transition: color 0.2s ease;
+    &:hover {
+      color: #dc3545 !important;
+    }
+  }
+
+  .social-links a {
+    transition: transform 0.2s ease, color 0.2s ease;
+    &:hover {
+      color: white !important;
+      transform: scale(1.2);
+    }
+  }
+
+  hr {
+    opacity: 0.1;
+  }
+}
