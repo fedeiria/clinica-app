@@ -16,6 +16,10 @@ import { Spinner } from './components/spinner/spinner';
     CommonModule,
     SharedRoutingModule,
     RouterLink
+  ],
+  exports: [
+    PageNotFound,
+    Spinner
   ]
 })
 export class SharedModule { }
