@@ -1,0 +1,77 @@
+import { Component, OnInit } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
+import { Role } from '../../../../shared/models/enums/role';
+import { UserService } from '../../../../core/services/user/user-service';
+import { StorageService } from '../../../../core/services/storage/storage-service';
+import { ModalService } from '../../../../core/services/modals/modal-service';
+
+@Component({
+  selector: 'app-profile',
+  standalone: false,
+  templateUrl: './profile.html',
+  styleUrl: './profile.scss',
+})
+export class Profile implements OnInit {
+
+  public readonly Role = Role;
+  public isUpdatingPhoto = false;
+  public user$: Observable<IUserProfile | null> | undefined;
+
+  public metrics: any[] = [];
+
+  constructor(private modalService: ModalService, private storageService: StorageService, private userService: UserService) { }
+
+  ngOnInit(): void {
+    this.user$ = this.userService.currentUser$;
+  }
+  
+  async onFileSelected(event: any, userId: string) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      this.isUpdatingPhoto = true;
+
+      // 1. Convierto archivo a Base64
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+
+      reader.onload = async () => {
+        const base64Data = reader.result as string;
+
+        // 2. Subo a Supabase Storage
+        const newImageUrl = await this.storageService.uploadProfileImage(userId, base64Data);
+
+        // 3. Actualizo la URL en la tabla 'users'
+        await this.userService.updateUserProfileImage(userId, newImageUrl);
+
+        // 4. Actualizo el estado local para que la vista se refresque
+        const currentUser = this.userService.getCurrentUserValue();
+        if (currentUser) {
+          this.userService.setCurrentUser({ ...currentUser, profileImage: newImageUrl });
+        }
+
+        this.isUpdatingPhoto = false;
+        
+          this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'Foto de perfil actualizada con exito.',
+          showConfirmButton: true
+        });
+      };
+
+    }
+    catch (error) {
+      console.error('Error al actualizar la foto:', error);
+      this.isUpdatingPhoto = false;
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Se produjo un error al actualizar su foto de perfil. Por favor, recargue la página e intente nuevamente.',
+        showConfirmButton: true
+      });
+    }
+  }
+}

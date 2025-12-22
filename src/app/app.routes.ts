@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { authGuard } from './core/guards/auth/auth-guard';
+
 export const routes: Routes = [
     // 1. Redirección Inicial (Redirige a la pagina de bienvenida)
     {
@@ -18,7 +20,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/components/register/register').then(c => c.Register)
     },
 
-    // 3. Aca ira el DashboardComponent
+    // 3. Dashboard
+    {
+        path: 'dashboard',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/dashboard/dashboard-module').then(m => m.DashboardModule),
+    },
 
     // 4. Page not found (404)
     {

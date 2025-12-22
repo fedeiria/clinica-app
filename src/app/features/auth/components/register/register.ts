@@ -5,7 +5,6 @@ import { ChangeDetectorRef, Component } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, NonNullableFormBuilder, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
 import { Role } from '../../../../shared/models/enums/role';
-import { IRegisterData } from '../../../../shared/models/interfaces/register/iregister-data';
 import { IPatientRegisterData } from '../../../../shared/models/interfaces/register/ipatient-register-data';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidators } from '../../../../core/services/validators/custom-validators';
@@ -41,23 +40,8 @@ export class Register {
   // Propiedad para previsualizar la imagen seleccionada
   public profileImagePreview: string | null = null;
 
-  public registerForm!: FormGroup; // Usamos un tipo más flexible para simplificar
-
- /*  public registerForm!: FormGroup<{
-    // Datos comunes
-    name: FormControl<string>;
-    surname: FormControl<string>;
-    dateOfBirth: FormControl<string | null>;
-    dni: FormControl<string | null>;
-    genre: FormControl<string>;
-    email: FormControl<string>;
-    password: FormControl<string>;
-    repeatPassword: FormControl<string>;
-
-    // Cobertura medica
-    medicalCoverage: FormControl<string>;
-    otherMedicalCoverage: FormControl<string>;
-  }>; */
+  // 
+  public registerForm!: FormGroup;
 
   constructor(private authService: AuthService, private customValidatorsService: CustomValidators, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
 
@@ -196,7 +180,9 @@ export class Register {
 
     medicalCoverageControl.valueChanges.subscribe((value: string | null) => {
       
-      // Habilito / Valido si se selecciona la opción 'Otra' y el rol es Paciente
+      this.capitalizeFirstLetter(medicalCoverageControl.value);
+
+      // Habilito / Valido si se selecciona la opción 'Otra'
       if (value === this.OTHER_COVERAGE_KEY) {
         otherMedicalCoverageControl.setValidators([Validators.required, Validators.minLength(2), Validators.maxLength(25)]);
         otherMedicalCoverageControl.enable();
@@ -275,11 +261,13 @@ export class Register {
     try {
       await firstValueFrom(this.recaptchaV3Service.execute('register'));
 
-      // Preparación de los datos
-      const formValue = this.registerForm.value;
+      // Preparación de los datos. Desestructuro profileImage del spread
+      const { profileImage, ...formValue } = this.registerForm.getRawValue();
+
       const registerData: IPatientRegisterData = {
         ...formValue,
         roleName: Role.PACIENTE,
+        profileImageFile: profileImage,
         medicalCoverage: formValue.medicalCoverage === this.OTHER_COVERAGE_KEY ? formValue.otherMedicalCoverage : formValue.medicalCoverage
       };
 

@@ -16,5 +16,5 @@ export interface IRegisterData {
     roleName: Role;
 
     // Archivos
-    profileImageFile?: File | null;
+    profileImageFile?: string | null;
 }

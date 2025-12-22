@@ -1,0 +1,58 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  height: auto;
+  overflow-x: hidden;
+}
+
+.admin-layout {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  overflow: visible;
+}
+
+.sidebar {
+  min-width: 280px;
+  width: 280px;
+  background-color: #f8f9fa;
+  transition: all 0.3s;
+  padding: 1rem;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  height: auto;
+  min-height: 100vh;
+  overflow-y: auto;
+  
+  .nav-link {
+    color: #495057;
+    cursor: pointer;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .nav-link:hover {
+    background-color: #f7dddd;
+    color: #dc3545;
+  }
+
+  /* Estilo para la ruta activa */
+  .nav-link.active {
+    background-color: #dc3545;
+    color: white !important; 
+    font-weight: 600;
+  }
+  
+  .nav-link.active .bi {
+    color: white !important;
+  }
+}
+
+.content-area {
+  flex-grow: 1;
+  width: 100%;
+  overflow-y: auto; 
+  background-color: #e9ecef33;
+}

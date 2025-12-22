@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { UserService } from '../user/user-service';
@@ -16,7 +17,38 @@ export class AuthService {
   // Propiedad para la tabla 'logins'
   private readonly LOGINS_TABLE = 'logins';
 
-  constructor(private supabaseService: SupabaseService, private userService: UserService) { }
+  // subject para verificar que Supabase ha terminado la verificacion inicial
+  private readonly authReadySubject = new BehaviorSubject<boolean>(false);
+  public readonly authReady$: Observable<boolean> = this.authReadySubject.asObservable();
+
+  constructor(private supabaseService: SupabaseService, private userService: UserService) {
+    this.initializeAuthState();
+  }
+
+  /**
+   * Verifica si hay una sesión activa en Supabase y recupera el perfil.
+   */
+  private async initializeAuthState() {
+    try {
+      // 1. Verifico si hay una sesión activa al cargar la app
+      const { data: { session } } = await this.supabaseService.client.auth.getSession();
+
+      if (session?.user) {
+        // 2. Si hay sesión, busco los datos extendidos en la tabla 'users'
+        const user = await this.userService.getUserProfile(session.user.id);
+
+        // 3. Emito el perfil para que el Dashboard lo reciba
+        this.userService.setCurrentUser(user);
+      }
+    }
+    catch (error) {
+      console.error('[AuthService] Error inicializando sesión:', error);
+    }
+    finally {
+      // 4. Libero el Guard indicando que el chequeo terminó
+      this.authReadySubject.next(true);
+    }
+  }
 
   /**
    * Inserta un nuevo usuario en la tabla 'users' de Supabase y en auth.users
@@ -31,9 +63,8 @@ export class AuthService {
       password: registerData.password,
     });
 
-    // Maneja errores de Supabase Auth (ej. "User already registered")
-    if (authError) {
-      console.error(authError.message);
+    // Verifico si el usuario ya se encuentra registrado
+    if (await this.userService.userExists(registerData.email)) {
       throw new Error('auth/email-already-in-use');
     }
 
@@ -161,6 +192,34 @@ export class AuthService {
     }
     catch (error) {
       console.error('[AuthService] Excepcion al registrar intento de login: ', error);
+    }
+  }
+
+  /**
+   * Permite al authGuard esperar a que Supabase este listo. Espera a que 'authReadySubject' emita 'true' al menos una vez
+   * @returns Promise<void>
+   */
+  public async isAuthReady(): Promise<void> {
+    await firstValueFrom(this.authReady$.pipe());
+  }
+
+  /**
+   * Cierra la sesión del usuario en Supabase y limpia el estado local
+   */
+  async signOut(): Promise<void> {
+    try {
+      const { error } = await this.supabaseService.client.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+    }
+    catch (error: any) {
+      throw new Error(`Fallo al cerrar sesión : ${error.message}`);
+    }
+    finally {
+      // Limpio el BehaviorSubject. Esto asegura que la UI reaccione y proteja las rutas.
+      this.userService.setCurrentUser(null);
     }
   }
 }

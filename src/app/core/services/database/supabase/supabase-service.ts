@@ -22,7 +22,7 @@ export class SupabaseService {
         schema: 'public'
       },
       auth: {
-        autoRefreshToken: true,
+        autoRefreshToken: false,
         persistSession: true,
         // Uso window.localStorage SOLO si estoy en el navegador
         storage: isBrowser ? window.localStorage : undefined, 

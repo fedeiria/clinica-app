@@ -65,7 +65,7 @@ export class Login {
       const user: IUserProfile = await this.authService.signIn(this.email.value, this.password.value);
       console.log(user);
       
-      this.router.navigate(['/dashboard/profile']);
+      this.router.navigate(['/dashboard']);
     }
     catch (error: any) {
       const errorCode = error.message;

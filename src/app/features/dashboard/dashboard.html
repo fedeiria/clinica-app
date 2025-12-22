@@ -1,0 +1,84 @@
+<div class="d-flex admin-layout">
+
+    <nav class="sidebar p-3 shadow-lg d-flex flex-column bg-white">
+        @if ((currentUser$ | async); as user) {
+            <div class="text-center mb-4 border-bottom pb-3">
+                <h3 class="fw-bold text-danger">Clínica Online</h3>
+
+                @switch (user.roleName) {
+                    @case (Role.ADMINISTRADOR) {
+                        <small class="text-muted">Panel Administrativo</small>
+                    }
+                    @case (Role.ESPECIALISTA) {
+                        <small class="text-muted">Panel Especialista</small>
+                    }
+                    @default {
+                        <small class="text-muted">Panel Usuario</small>
+                    }
+                }
+            </div>
+
+            <ul class="nav flex-column mb-auto">
+
+                <!-- Seccion Mi Perfil -->
+                <li class="nav-item">
+                    <a class="nav-link link-dark d-flex align-items-center" 
+                       [routerLink]="['profile']" 
+                       routerLinkActive="active">
+                        <i class="bi bi-person-fill me-2"></i> Mi Perfil
+                    </a>
+                </li>
+
+                @if (user.roleName === Role.ADMINISTRADOR) {
+                    <!-- Seccion Aprobacion de Especialistas -->
+                    <li class="nav-item">
+                        <a class="nav-link link-dark d-flex align-items-center" 
+                           [routerLink]="['approve-specialist']" 
+                           routerLinkActive="active">
+                            <i class="bi bi-person-check-fill me-2"></i> Aprobación de Especialistas
+                        </a>
+                    </li>
+
+                    <!-- Seccion Gestion de Usuarios -->
+                    <li class="nav-item">
+                        <a class="nav-link link-dark d-flex align-items-center" 
+                           [routerLink]="['user-management']" 
+                           routerLinkActive="active">
+                            <i class="bi bi-people-fill me-2"></i> Gestión de Usuarios
+                        </a>
+                    </li>
+                }
+
+                <!-- Seccion Mis Turnos -->
+                <li class="nav-item">
+                    <a class="nav-link link-dark d-flex align-items-center" 
+                       [routerLink]="['appointments']" 
+                       routerLinkActive="active">
+                        <i class="bi bi-calendar-check-fill me-2"></i> Mis Turnos
+                    </a>
+                </li>
+
+            </ul>
+
+            <!-- Boton Logout -->
+            <div class="border-top pt-3 mt-auto">
+                <a class="nav-link link-dark d-flex align-items-center cursor-pointer" (click)="logOut()">
+                    <i class="bi bi-box-arrow-right me-2 text-danger"></i>
+                    <span class="fw-semibold">Cerrar Sesión</span>
+                </a>
+            </div>
+        }
+        @else {
+            <div class="d-flex justify-content-center align-items-center flex-grow-1">
+                <div class="text-center">
+                    <div class="spinner-border text-danger" role="status"></div>
+                    <p class="mt-2 text-muted">Cargando perfil...</p>
+                </div>
+            </div>
+        }
+    </nav>
+
+    <main class="content-area flex-grow-1 vh-100 overflow-hidden">
+        <router-outlet />
+    </main>
+</div>

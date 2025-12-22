@@ -8,15 +8,14 @@ import { IRegisterData } from '../../../shared/models/interfaces/register/iregis
 import { IPatientRegisterData } from '../../../shared/models/interfaces/register/ipatient-register-data';
 import { ISpecialistRegisterData } from '../../../shared/models/interfaces/register/ispecialist-register-data';
 import { IDatabaseUserInsert } from '../../../shared/models/interfaces/user/idatabase-user-insert';
-
-// Tipado para la inserción con Omit/Pick para asegurar que solo envio columnas válidas
-type IUserProfileInsert = Omit<IUserProfile, 'created_at'>;
+import { StorageService } from '../storage/storage-service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UserService {
 
+  // Propiedades para los nombres de tablas
   private readonly USERS_TABLE = 'users';
   private readonly ROLES_TABLE = 'roles';
 
@@ -24,7 +23,7 @@ export class UserService {
   private userSubject = new BehaviorSubject<IUserProfile | null>(null);
   public currentUser$: Observable<IUserProfile | null> = this.userSubject.asObservable();
 
-  constructor(private supabaseService: SupabaseService) { }
+  constructor(private supabaseService: SupabaseService, private storageService: StorageService) { }
 
   /**
    * Crea el perfil del usuario en la tabla 'users' de Supabase.
@@ -33,45 +32,76 @@ export class UserService {
    * @returns Promise<void>
    */
   public async createUserProfile(uid: string, registerData: IRegisterData): Promise<void> {
+    try {
+      let profileImageUrl: string | null = null;
 
-    // Obtención del ROL
-    const roleId = await this.getRoleId(registerData.roleName);
+      // Subida de imagen (solo si existe el archivo)
+      if (registerData.profileImageFile) {
+        profileImageUrl = await this.storageService.uploadProfileImage(uid, registerData.profileImageFile);
+      }
 
-    const profileToInsert: IDatabaseUserInsert = {
-      id: uid,
-      name: registerData.name,
-      surname: registerData.surname,
-      dni: registerData.dni,
-      date_of_birth: registerData.dateOfBirth,
-      genre: registerData.genre,
-      email: registerData.email,
-      role_id: roleId,
-      enabled: true,
-      profile_image: registerData.profileImageFile!,
+      // Obtengo el ROL
+      const roleId = await this.getRoleId(registerData.roleName);
 
-      // Campos condicionales
-      medical_coverage: null,
-      medical_specialty: null,
-    };
+      // Mapeo de datos básicos
+      const profileToInsert: IDatabaseUserInsert = {
+        id: uid,
 
-    // 2. Agregamos datos específicos según el rol
-    if (registerData.roleName === Role.PACIENTE && 'medicalCoverage' in registerData) {
-      profileToInsert.medical_coverage = (registerData as IPatientRegisterData).medicalCoverage;
+        // Datos personales
+        name: registerData.name,
+        surname: registerData.surname,
+        dni: registerData.dni,
+        date_of_birth: registerData.dateOfBirth,
+        genre: registerData.genre,
+        email: registerData.email,
+
+        // Rol y estado
+        role_id: roleId,
+        enabled: true,
+
+        // Imagen de perfil
+        profile_image: profileImageUrl,
+
+        // Datos condicionales
+        medical_coverage: null,
+        medical_specialty: null,
+      };
+
+      // Lógica condicional limpia
+      if (registerData.roleName === Role.PACIENTE) {
+        profileToInsert.medical_coverage = (registerData as IPatientRegisterData).medicalCoverage;
+      }
+      else if (registerData.roleName === Role.ESPECIALISTA) {
+        profileToInsert.medical_specialty = (registerData as ISpecialistRegisterData).medicalSpecialty;
+        profileToInsert.specialty_approved_by_admin = false;
+      }
+
+      // Inserción en la base de datos
+      const { error: insertError } = await this.supabaseService.client
+        .from(this.USERS_TABLE)
+        .insert(profileToInsert);
+
+      if (insertError) throw insertError;
+
     }
-
-    if (registerData.roleName === Role.ESPECIALISTA && 'medicalSpecialty' in registerData) {
-      profileToInsert.medical_specialty = (registerData as ISpecialistRegisterData).medicalSpecialty;
-      profileToInsert.specialty_approved_by_admin = false;
+    catch (error) {
+      console.error(`Error en createUserProfile para UID ${uid}: `, error);
+      throw error;
     }
+  }
 
-    // 3. Inserción (Supabase ya sabe que este objeto mapea a la tabla)
-    const { error: insertError } = await this.supabaseService.client
+  /**
+   * Actualiza la imagen de perfil del usuario en la tabla 'public.users'
+   * @param uid ID del usuario a actualizar
+   * @param imageUrl Imagen de perfil a actualizar
+   */
+  public async updateUserProfileImage(uid: string, imageUrl: string): Promise<void> {
+    const { error } = await this.supabaseService.client
       .from(this.USERS_TABLE)
-      .insert(profileToInsert);
+      .update({ profile_image: imageUrl })
+      .eq('id', uid);
 
-    if (insertError) {
-      throw new Error(`Error al guardar perfil (${uid}): ${insertError.message}`);
-    }
+    if (error) throw error;
   }
 
   /**
@@ -95,10 +125,29 @@ export class UserService {
   }
 
   /**
+   * Verifica si el usuario existe en la tabla 'public.users'
+   * @param userEmail Correo electronico a verificar
+   * @returns true | false
+   */
+  public async userExists(userEmail: string): Promise<boolean> {
+    const { data: existingUser } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .select('email')
+      .eq('email', userEmail)
+      .single();
+
+    if (existingUser) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
    * Mapea el resultado del JOIN de Supabase a la interfaz IUser
-   * @param profile informacion del perfil del usuario
+   * @param profile Informacion del perfil del usuario
    * @param isEmailVerified true / false para verificar el email
-   * @returns objeto con los datos del usuario
+   * @returns Objeto con los datos del usuario
    */
   private mapToIUser(profile: any): IUserProfile {
     const user: IUserProfile = {

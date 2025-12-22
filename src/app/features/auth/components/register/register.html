@@ -1,6 +1,10 @@
 <div class="register-background">
     <div class="container py-5">
-        @if (isLoading) { <app-spinner /> }
+
+        <!-- Spinner -->
+        @if (isLoading) {
+            <app-spinner />
+        }
 
         <div class="row justify-content-center">
             <div class="col-lg-10 col-xl-8">
@@ -14,6 +18,7 @@
                     <div class="card-body p-4 p-md-5">
                         <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
                             
+                            <!-- Foto de Perfil -->
                             <div class="text-center mb-5">
                                 <div class="profile-upload-container mx-auto">
                                     @if (profileImagePreview) {
@@ -42,6 +47,7 @@
                                 <hr class="mt-1">
                             </div>
 
+                            <!-- Nombre -->
                             <div class="row g-3 mb-4">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Nombre *</label>
@@ -56,6 +62,8 @@
                                             }</small>
                                     }
                                 </div>
+
+                                <!-- Apellido -->
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Apellido *</label>
                                     <input type="text" class="form-control" formControlName="surname" placeholder="Ej: Pérez">
@@ -69,6 +77,8 @@
                                             }</small>
                                     }
                                 </div>
+
+                                <!-- DNI -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">DNI *</label>
                                     <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos">
@@ -86,6 +96,8 @@
                                         </div>
                                     }
                                 </div>
+
+                                <!-- Fecha de Nacimiento -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">Fecha Nacimiento *</label>
                                     <input type="date" class="form-control" formControlName="dateOfBirth" [max]="getMaxDateForInput()">
@@ -107,13 +119,14 @@
                                         </div>
                                     }
                                 </div>
+
+                                <!-- Genero -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">Género *</label>
                                     <select class="form-select" formControlName="genre">
                                         <option value="" disabled>Seleccionar...</option>
                                         <option value="M">Masculino</option>
                                         <option value="F">Femenino</option>
-                                        <option value="X">Otro</option>
                                     </select>
                                 </div>
                             </div>
@@ -124,6 +137,7 @@
                                 <hr class="mt-1">
                             </div>
 
+                            <!-- Email -->
                             <div class="row g-3 mb-4">
                                 <div class="col-12">
                                     <label class="form-label fw-semibold">Correo Electrónico *</label>
@@ -139,6 +153,8 @@
                                         </div>
                                     }
                                 </div>
+
+                                <!-- Contraseña -->
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Contraseña *</label>
                                     <input type="password" class="form-control" formControlName="password" placeholder="Mín. 8 caracteres">
@@ -156,6 +172,8 @@
                                         </div>
                                     }
                                 </div>
+
+                                <!-- Repetir Contraseña -->
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Repetir Contraseña *</label>
                                     <input type="password" class="form-control" formControlName="repeatPassword">
@@ -172,12 +190,12 @@
                                 </div>
                             </div>
 
+                            <!-- Cobertura Medica -->
                             <div class="form-section-header mb-3">
                                 <i class="bi bi-hospital me-2 text-primary"></i>
                                 <span class="fw-bold text-uppercase small tracking-wider">Cobertura Médica</span>
                                 <hr class="mt-1">
                             </div>
-
                             <div class="row g-3 mb-5">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Obra Social / Prepaga *</label>
@@ -196,6 +214,7 @@
                                 }
                             </div>
 
+                            <!-- Botón Registro -->
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-danger btn-lg py-3 fw-bold rounded-3 shadow-sm" [disabled]="registerForm.invalid || isLoading">
                                     <i class="bi bi-person-plus-fill me-2"></i> REGISTRARSE
@@ -204,6 +223,7 @@
                                     ¿Ya tenés una cuenta? <a routerLink="/login" class="text-danger fw-bold text-decoration-none">Iniciá Sesión</a>
                                 </p>
                             </div>
+
                         </form>
                     </div>
                 </div>
