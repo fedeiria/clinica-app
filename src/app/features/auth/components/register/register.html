@@ -81,19 +81,23 @@
                                 <!-- DNI -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">DNI *</label>
-                                    <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos">
+                                    <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos ni letras" inputmode="numeric"
+                                        (keypress)="onlyNumbers($event)"
+                                        (input)="onDniInput($event)">
+                                    
                                     @if (dni.invalid && (dni.dirty || dni.touched)) {
-                                        <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                            @if (dni.hasError('required')) {
-                                                <span>Campo obligatorio.</span>
+                                        <small class="text-danger mt-1 d-block animate__animated animate__fadeIn">
+                                            @if (dni.hasError('required'))
+                                            {
+                                                El DNI es obligatorio.
                                             }
-                                            @if (dni.hasError('minlength') || dni.hasError('maxlength')) {
-                                                <span>El DNI debe tener entre 7 y 8 números.</span>
+                                            @else if (dni.hasError('pattern')) {
+                                                Solo se admiten números.
                                             }
-                                            @if (dni.hasError('pattern')) {
-                                                <span>El DNI debe ser numérico.</span>
+                                            @else {
+                                                El DNI debe tener entre 7 y 8 números.
                                             }
-                                        </div>
+                                        </small>
                                     }
                                 </div>
 

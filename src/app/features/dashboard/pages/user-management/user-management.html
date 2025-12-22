@@ -1,1 +1,115 @@
-<p>user-management works!</p>
+@if (!isLoading && users.length > 0) {
+    
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <h3 class="fw-bold text-dark mb-0">Gestión de Usuarios</h3>
+
+        <!-- Boton para Descargar Excel de usuarios -->
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-success fw-semibold" (click)="exportUsersToExcel()">
+                <i class="bi bi-file-earmark-excel-fill me-2"></i> Exportar Usuarios
+            </button>
+
+            <!-- Boton para modal de nuevo usuario -->
+            <button type="button" class="btn btn-outline-primary fw-semibold" (click)="toggleNewUserModal()">
+                <i class="bi bi-person-plus-fill me-2"></i> Nuevo Usuario
+            </button>
+        </div>
+    </div>
+
+    <!-- Search-form -->
+    <div class="mb-4">
+        <form class="d-flex" role="search">
+            <input name="search" [(ngModel)]="this.searchText" class="form-control me-2" type="search" placeholder="Filtrar..." aria-label="Search"/>
+        </form>
+    </div>
+
+    <div class="row g-4 mb-5">
+        @for (user of filteredUsers | paginate: { itemsPerPage: itemsPerPage, currentPage: page }; track user.id) {
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card shadow-sm border h-100 p-2">
+                    <div class="card-body">
+                        
+                        <div class="d-flex align-items-center mb-3 border-bottom pb-2">
+                            <img [src]="getProfileImageUrl(user)" alt="Imagen de perfil de {{ user.name }}" class="rounded-circle me-3 border border-3 border-primary" style="width: 50px; height: 50px; object-fit: cover;">
+                            <div>
+                                <h5 class="card-title fw-bold text-primary mb-0">
+                                    {{ user.name }} {{ user.surname }}
+                                </h5>
+                                <span class="badge" [ngClass]="{ 
+                                    'text-bg-warning': user.roleName === Role.ESPECIALISTA, 
+                                    'text-bg-danger': user.roleName === Role.ADMINISTRADOR, 
+                                    'text-bg-secondary': user.roleName === Role.PACIENTE
+                                }">{{ user.roleName }}</span>
+                            </div>
+                            <span class="ms-auto badge" 
+                                [appUserStatusColor]="user.enabled"> {{ user.enabled | booleanToText: 'Activo': 'Inactivo' }}
+                            </span>
+                        </div>
+
+                        <ul class="list-unstyled small mb-3">
+                            <li class="mb-1"><i class="bi bi-envelope me-2 text-muted"></i> <strong>Email:</strong> {{ user.email }}</li>
+                            <li class="mb-1"><i class="bi bi-credit-card me-2 text-muted"></i> <strong>DNI:</strong> {{ user.dni }}</li>
+                            <li class="mb-1"><i class="bi bi-balloon me-2 text-muted"></i> <strong>Edad:</strong> {{ user.age | ageFormatPipe }}</li>
+                            
+                            @if (user.roleName === Role.PACIENTE) {
+                                <li class="mb-1"><i class="bi bi-hospital me-2 text-muted"></i> <strong>Cobertura:</strong> {{ $any(user).medicalCoverage }}</li>
+                            }
+                            
+                            @if (user.roleName === Role.ESPECIALISTA) {
+                                <li class="mb-1"><i class="bi bi-briefcase me-2 text-muted"></i> <strong>Especialidad:</strong> {{ $any(user).medicalSpecialty.join(', ') }}</li>
+                            }
+                        </ul>
+
+                        <div class="d-grid gap-2 mt-3">
+    
+                            @if (user.roleName === Role.PACIENTE) {
+                                <!-- Boton para ver Historia Clinica -->
+                                <button class="btn btn-outline-secondary fw-bold" (click)="viewPatientClinicalHistory(user.id)">
+                                    <i class="bi bi-file-medical-fill me-2"></i> Ver Historia Clínica
+                                </button>
+
+                                <!-- Boton para exportar Historial de Turnos -->
+                                <button class="btn btn-outline-dark fw-bold" [disabled]="isLoading" (click)="exportPatientAppointmentsToExcel(user.id, user.name + ' ' + user.surname)">
+                                    <i class="bi bi-file-earmark-excel-fill me-2"></i> Exportar Historial de Turnos
+                                </button>
+                            }
+                            <!-- Boton para habilitar / deshabilitar usuario -->
+                            @if (user.roleName !== Role.ADMINISTRADOR) {
+                                <button type="button" class="btn fw-bold" (click)="toggleUserStatus(user)" [appButtonStatusStyle]="user.enabled" [disabled]="isLoading">
+                                    {{ user.enabled | booleanToText: 'DESHABILITAR': 'HABILITAR' }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (!isLoading && users.length === 0) {
+    <div class="p-5 text-center border border-dashed border-secondary rounded-3 bg-white shadow-sm mt-4">
+        <p class="mt-1 h5 fw-semibold text-secondary">
+            No se encontraron usuarios registrados en el sistema.
+        </p>
+    </div>
+}
+
+<!-- Pagination -->
+@if (!isLoading && users.length !== 0) {
+    <div class="mt-3 mb-0"> 
+        <nav aria-label="Page navigation" class="mb-0">
+            <ul class="pagination justify-content-end mb-0">
+                <pagination-controls class="pagination-styles" (pageChange)="page = $event" previousLabel="Anterior" nextLabel="Siguiente"></pagination-controls>
+            </ul>
+        </nav>
+    </div>
+}
+
+<!-- Llama al modal para crear un nuevo usuario -->
+<!-- @if (showNewUserModal) {
+    <app-new-user 
+        (close)="toggleNewUserModal()" 
+        (userCreated)="handleUserCreated()">
+    </app-new-user>
+} -->

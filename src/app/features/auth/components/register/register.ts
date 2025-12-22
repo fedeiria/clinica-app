@@ -164,6 +164,31 @@ export class Register {
     return new Date().toISOString().split('T')[0];
   }
 
+  /**
+   * Bloquea cualquier tecla que no sea un número (0-9)
+   * @param event 
+   */
+  public onlyNumbers(event: KeyboardEvent): void {
+    const pattern = /[0-9]/;
+    const inputChar = String.fromCharCode(event.charCode);
+
+    if (!pattern.test(inputChar)) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * Limpia el campo si el usuario pega texto con letras o caracteres especiales
+   * @param event 
+   */
+  public onDniInput(event: any): void {
+    const input = event.target as HTMLInputElement;
+    const cleanedValue = input.value.replace(/[^0-9]/g, '');
+    
+    // Actualizamos el valor del control de forma manual para evitar desincronización
+    this.dni.setValue(cleanedValue, { emitEvent: false });
+  }
+
   // ----------------------------------------------------------------------
   // LÓGICA DE ROLES Y VALIDACIÓN CONDICIONAL
   // ----------------------------------------------------------------------

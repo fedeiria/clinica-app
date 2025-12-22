@@ -1,14 +1,14 @@
 import { Injectable } from '@angular/core';
-import { SupabaseService } from '../database/supabase/supabase-service';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 import { Role } from '../../../shared/models/enums/role';
+import { SupabaseService } from '../database/supabase/supabase-service';
+import { StorageService } from '../storage/storage-service';
 import { IUserProfile } from '../../../shared/models/interfaces/user/iuser-profile';
 import { IRegisterData } from '../../../shared/models/interfaces/register/iregister-data';
 import { IPatientRegisterData } from '../../../shared/models/interfaces/register/ipatient-register-data';
 import { ISpecialistRegisterData } from '../../../shared/models/interfaces/register/ispecialist-register-data';
 import { IDatabaseUserInsert } from '../../../shared/models/interfaces/user/idatabase-user-insert';
-import { StorageService } from '../storage/storage-service';
 
 @Injectable({
   providedIn: 'root',
@@ -125,6 +125,23 @@ export class UserService {
   }
 
   /**
+   * Retorna todos los usuarios de la tabla 'public.users'
+   * @returns Data mapeada
+   */
+  public async getAllUsers(): Promise<IUserProfile[]> {
+    const { data, error } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .select(`*, role:role_id!inner(name)`);
+
+    if (error) {
+      console.error('[UserService]: error en metodo getAllUsers: ', error);
+      throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
+    }
+
+    return data.map(item => this.mapToIUser(item));
+  }
+
+  /**
    * Verifica si el usuario existe en la tabla 'public.users'
    * @param userEmail Correo electronico a verificar
    * @returns true | false
@@ -141,6 +158,26 @@ export class UserService {
     }
 
     return false;
+  }
+
+  /**
+   * Habilita o inhabilita a un usuario
+   * @param userId id del usuario
+   * @param isEnabled nuevo estado de usuario
+   * @returns Promise<boolean>
+   */
+  public async toggleUserStatus(userId: string, isEnabled: boolean): Promise<boolean> {
+    const { error } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .update({ enabled: isEnabled })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('[UserService]: Error al actualizar el campo enabled en la tabla users');
+      return false;
+    }
+    
+    return true;
   }
 
   /**

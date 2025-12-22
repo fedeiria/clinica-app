@@ -5,7 +5,7 @@ import { FeaturesRoutingModule } from './features-routing-module';
 import { Login } from './auth/components/login/login';
 import { Register } from './auth/components/register/register';
 import { SharedModule } from '../shared/shared-module';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 
 @NgModule({
@@ -17,6 +17,7 @@ import { ReactiveFormsModule } from '@angular/forms';
     CommonModule,
     FeaturesRoutingModule,
     AsyncPipe,
+    FormsModule,
     ReactiveFormsModule,
     SharedModule
   ]
