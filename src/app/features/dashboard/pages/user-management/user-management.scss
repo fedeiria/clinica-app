@@ -1,0 +1,28 @@
+.btn-indigo {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+}
+
+.btn-indigo:hover {
+    background-color: #4338ca;
+    border-color: #4338ca;
+}
+
+.bg-danger, .bg-primary, .bg-secondary, .bg-success, .bg-warning, .bg-light, .bg-info {
+    padding: 0.7rem;
+    border-radius: 0.2rem;
+}
+
+.badge {
+    border-radius: 0.15rem !important;
+}
+
+/* Paginacion */
+.pagination-styles::ng-deep a {
+    border-radius: 8px;
+}
+
+.pagination-styles::ng-deep .current {
+    border-radius: 8px;
+    background-color: #cc0000;
+}

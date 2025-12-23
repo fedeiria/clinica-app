@@ -30,7 +30,7 @@
                     <div class="card-body">
                         
                         <div class="d-flex align-items-center mb-3 border-bottom pb-2">
-                            <img [src]="getProfileImageUrl(user)" alt="Imagen de perfil de {{ user.name }}" class="rounded-circle me-3 border border-3 border-primary" style="width: 50px; height: 50px; object-fit: cover;">
+                            <img [src]="user.profileImage" alt="Imagen de perfil de {{ user.name }}" class="rounded-circle me-3 border border-3 border-primary" style="width: 50px; height: 50px; object-fit: cover;">
                             <div>
                                 <h5 class="card-title fw-bold text-primary mb-0">
                                     {{ user.name }} {{ user.surname }}
@@ -41,15 +41,16 @@
                                     'text-bg-secondary': user.roleName === Role.PACIENTE
                                 }">{{ user.roleName }}</span>
                             </div>
-                            <span class="ms-auto badge" 
-                                [appUserStatusColor]="user.enabled"> {{ user.enabled | booleanToText: 'Activo': 'Inactivo' }}
+                            <span class="ms-auto badge shadow-sm" 
+                                [ngClass]="user.enabled ? 'text-bg-success' : 'text-bg-danger'">
+                                {{ user.enabled ? 'Activo' : 'Inactivo' }}
                             </span>
                         </div>
 
                         <ul class="list-unstyled small mb-3">
                             <li class="mb-1"><i class="bi bi-envelope me-2 text-muted"></i> <strong>Email:</strong> {{ user.email }}</li>
                             <li class="mb-1"><i class="bi bi-credit-card me-2 text-muted"></i> <strong>DNI:</strong> {{ user.dni }}</li>
-                            <li class="mb-1"><i class="bi bi-balloon me-2 text-muted"></i> <strong>Edad:</strong> {{ user.age | ageFormatPipe }}</li>
+                            <li class="mb-1"><i class="bi bi-balloon me-2 text-muted"></i> <strong>Edad:</strong> {{ user.genre | genre }}</li>
                             
                             @if (user.roleName === Role.PACIENTE) {
                                 <li class="mb-1"><i class="bi bi-hospital me-2 text-muted"></i> <strong>Cobertura:</strong> {{ $any(user).medicalCoverage }}</li>
@@ -75,8 +76,14 @@
                             }
                             <!-- Boton para habilitar / deshabilitar usuario -->
                             @if (user.roleName !== Role.ADMINISTRADOR) {
-                                <button type="button" class="btn fw-bold" (click)="toggleUserStatus(user)" [appButtonStatusStyle]="user.enabled" [disabled]="isLoading">
-                                    {{ user.enabled | booleanToText: 'DESHABILITAR': 'HABILITAR' }}
+                                <button type="button" class="btn fw-bold" 
+                                    [ngClass]="user.enabled ? 'btn-outline-danger' : 'btn-outline-success'"
+                                    (click)="toggleUserStatus(user)" 
+                                    [disabled]="isLoading">
+                                    
+                                    <i class="bi" [ngClass]="user.enabled ? 'bi-person-x-fill' : 'bi-person-check-fill'"></i>
+                                    
+                                    {{ user.enabled ? 'DESHABILITAR' : 'HABILITAR' }}
                                 </button>
                             }
                         </div>

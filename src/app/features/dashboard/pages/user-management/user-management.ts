@@ -8,6 +8,7 @@ import { AppointmentsService } from '../../../../core/services/appointments/appo
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { Router } from '@angular/router';
 import { UserService } from '../../../../core/services/user/user-service';
+import { IAppointmentData } from '../../../../shared/models/interfaces/appointment/iappointment-data';
 
 @Component({
   selector: 'app-user-management',
@@ -17,22 +18,22 @@ import { UserService } from '../../../../core/services/user/user-service';
 })
 export class UserManagement implements OnInit {
 
-  // manejo de roles
+  // Manejo de roles
   public Role = Role;
 
-  // filtro de busqueda
+  // Filtro de busqueda
   public searchText: string = '';
 
-  // spinner
+  // Spinner
   public isLoading = false;
 
-  // array para obtener todos los usuarios
+  // Array para obtener todos los usuarios
   public users: IUserProfile[] = [];
 
-  // muestro errores
+  // Muestro errores
   public errorMessage: string | null = null;
 
-  // muestro modal 'nuevo usuario'
+  // Muestro modal 'nuevo usuario'
   public showNewUserModal: boolean = false;
 
   // Paginacion
@@ -68,7 +69,7 @@ export class UserManagement implements OnInit {
 
   /**
    * Filtra y devuelve todos los usuarios aplicando la busqueda
-   * @returns array de tipo IUserProfile
+   * @returns Array de tipo IUserProfile
    */
   public get filteredUsers(): IUserProfile[] {
     let usersList = this.users;
@@ -77,7 +78,7 @@ export class UserManagement implements OnInit {
       return usersList;
     }
     
-    // convierto a minusculas y quito espacios
+    // Convierto a minusculas y quito espacios
     const searchLower = this.searchText.toLowerCase().trim();
 
     return usersList.filter(user => {
@@ -87,27 +88,6 @@ export class UserManagement implements OnInit {
               user.dni?.toString().includes(searchLower) ||
               user.genre.toString().includes(searchLower)
     });
-  }
-
-  /**
-   * Obtiene la URL de la imagen de perfil basándose en el rol del usuario.
-   * @param user El objeto IUser, que puede ser IPatient o ISpecialist
-   * @returns La URL de la imagen de perfil o una imagen por defecto.
-   */
-  public getProfileImageUrl(user: IUserProfile): string {
-    // para Especialista (ISpecialist)
-    if (user.roleName === Role.ESPECIALISTA) {
-      const specialist = user as ISpecialist; 
-      return specialist.profileImages.profileImage || 'assets/images/default-specialist.jpg';
-    } 
-    // para Paciente (IPatient)
-    else if (user.roleName === Role.PACIENTE) {
-      const patient = user as IPatient;
-      return patient.profileImages.image1 || 'assets/images/default-patient.jpg';
-    }
-
-    // caso por defecto (Admin)
-    return 'assets/images/admin-user.jpg';
   }
 
   /**
@@ -179,25 +159,25 @@ export class UserManagement implements OnInit {
   /**
    * Obtiene los turnos de un paciente y los exporta a Excel
    * @param patientId ID del paciente
-   * @param patientFullName nombre completo del paciente para el nombre del archivo
+   * @param patientFullName Nombre completo del paciente para el nombre del archivo
    */
   public async exportPatientAppointmentsToExcel(patientId: string, patientFullName: string): Promise<void> {
     this.isLoading = true;
     
     try {
-      // obtengo los turnos del paciente
-      const appointments: IAppointmentData[] = await this.appointmentService.getAllAppoinmentsByPatient(patientId);
+      // Obtengo los turnos del paciente
+      const appointments: IAppointmentData[] = await this.appointmentsService.getAllAppoinmentsByPatient(patientId);
 
       if (appointments.length === 0) {
         this.modalService.showConfirmationModalMessage({
-          title: 'Clinica Online',
+          title: 'Clínica Online',
           content: `El paciente ${patientFullName} no tiene turnos registrados para exportar.`,
           showConfirmButton: true
         });
         return;
       }
 
-      // mapeo los datos para el Excel
+      // Mapeo los datos para el Excel
       const dataForExport = appointments.map(app => ({
         'ID Turno': app.id,
         'Especialista': `${app.specialistName} ${app.specialistSurname}`,
@@ -208,10 +188,10 @@ export class UserManagement implements OnInit {
         'Comentarios': app.comments || 'N/A'
       }));
 
-      // genero el archivo Excel
+      // Genero el archivo Excel
       const workSheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(dataForExport);
       
-      // cabecera en la fila A1
+      // Cabecera en la fila A1
       const headerRows = [
         [`Historial de Turnos del Paciente: ${patientFullName}`],
         [''],
@@ -219,15 +199,15 @@ export class UserManagement implements OnInit {
 
       XLSX.utils.sheet_add_aoa(workSheet, headerRows, { origin: 'A1' });
 
-      // creo un libro de trabajo (workbook)
+      // Creo un libro de trabajo (workbook)
       const workBook: XLSX.WorkBook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workBook, workSheet, 'Turnos del Paciente');
 
-      // genero el archivo binario y la descarga
+      // Genero el archivo binario y la descarga
       const excelBuffer: any = XLSX.write(workBook, { bookType: 'xlsx', type: 'array' });
       const data: Blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8' });
       
-      // nombre de archivo y guardado
+      // Nombre de archivo y guardado
       const fileName = `Historial_Turnos_${patientFullName.replace(/ /g, '_')}_${new Date().toISOString().substring(0, 10)}.xlsx`;
       saveAs(data, fileName);
 
@@ -269,21 +249,21 @@ export class UserManagement implements OnInit {
       'Fecha registro': user.createdAt
     }));
 
-    // creo una hoja de trabajo (worksheet)
+    // Creo una hoja de trabajo (worksheet)
     const workSheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(dataForExport);
 
-    // creo un libro de trabajo (workbook)
+    // Creo un libro de trabajo (workbook)
     const workBook: XLSX.WorkBook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workBook, workSheet, 'USuarios');
 
-    // genero el archivo binario y la descarga
+    // Genero el archivo binario y la descarga
     const excelBuffer: any = XLSX.write(workBook, { bookType: 'xlsx', type: 'array' });
     const data: Blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8' });
     
-    // nombre del archivo con fecha y hora + extension .xlsx
+    // Nombre del archivo con fecha y hora + extension .xlsx
     const fileName = `Usuarios_${this.getCurrentDateFormatted()}.xlsx`
     
-    // guardo el archivo
+    // Guardo el archivo
     saveAs(data, fileName);
   }
 

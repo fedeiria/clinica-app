@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
+import { NgxPaginationModule } from 'ngx-pagination';
+import { FormsModule } from '@angular/forms';
 import { DashboardRoutingModule } from './dashboard-routing-module';
 import { Dashboard } from './dashboard';
 import { Profile } from './pages/profile/profile';
@@ -19,7 +20,9 @@ import { DniPipe } from "../../shared/pipes/dni/dni-pipe";
     CommonModule,
     DashboardRoutingModule,
     GenrePipe,
-    DniPipe
+    DniPipe,
+    FormsModule,
+    NgxPaginationModule
 ]
 })
 export class DashboardModule { }
