@@ -47,9 +47,8 @@
                     <div class="col-md-4">
                         <label class="form-label fw-bold small">Género</label>
                         <select class="form-select" formControlName="genre">
-                            <option value="M">Masc</option>
-                            <option value="F">Fem</option>
-                            <option value="X">Otro</option>
+                            <option value="M">Masculino</option>
+                            <option value="F">Femenimo</option>
                         </select>
                     </div>
 
@@ -66,12 +65,17 @@
 
                     @if (selectedRole === Role.ESPECIALISTA) {
                         <div class="col-12 animate__animated animate__fadeIn">
-                            <label class="form-label fw-bold small">Especialidades (Ctrl + click para varias)</label>
-                            <select class="form-select" formControlName="specialties" multiple style="height: 100px;">
-                                @for(spec of specialtiesList; track spec) {
-                                    <option [value]="spec">{{ spec }}</option>
+                            <label class="form-label fw-bold small">Especialidades (Ctrl + click para seleccionar varias)</label>
+                            <select class="form-select" formControlName="specialties" multiple style="height: 120px;">
+                                @for(spec of specialtiesList; track spec.value) {
+                                    <option [value]="spec.value">{{ spec.label }}</option>
                                 }
                             </select>
+                            
+                            @if (f['specialties'].invalid && f['specialties'].touched) {
+                                <small class="text-danger d-block mt-1">Debe seleccionar al menos una especialidad.</small>
+                            }
+                            <div class="form-text mt-1">Mantenga presionado Ctrl (o Cmd en Mac) para elegir más de una.</div>
                         </div>
                     }
 
