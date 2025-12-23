@@ -1,0 +1,98 @@
+<div class="modal-overlay animate__animated animate__fadeIn">
+    <div class="modal-content shadow-lg border-0 rounded-4">
+        
+        <div class="modal-header bg-danger text-white p-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-person-plus-fill me-2"></i> Alta de Nuevo Usuario</h5>
+            <button type="button" class="btn-close btn-close-white" (click)="close.emit()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+            <div class="btn-group w-100 mb-4 shadow-sm">
+                <button type="button" class="btn" [ngClass]="selectedRole === Role.PACIENTE ? 'btn-danger' : 'btn-outline-danger'" (click)="setRole(Role.PACIENTE)">Paciente</button>
+                <button type="button" class="btn" [ngClass]="selectedRole === Role.ESPECIALISTA ? 'btn-danger' : 'btn-outline-danger'" (click)="setRole(Role.ESPECIALISTA)">Especialista</button>
+                <button type="button" class="btn" [ngClass]="selectedRole === Role.ADMINISTRADOR ? 'btn-danger' : 'btn-outline-danger'" (click)="setRole(Role.ADMINISTRADOR)">Admin</button>
+            </div>
+
+            <form [formGroup]="newUserForm" (ngSubmit)="onSubmit()">
+                <div class="row g-3">
+                    
+                    <div class="col-12 text-center mb-3">
+                        <div class="image-upload-wrapper mx-auto" (click)="fileInput.click()">
+                            @if (profileImagePreview) {
+                                <img [src]="profileImagePreview" class="preview-img">
+                            } @else {
+                                <div class="placeholder-img"><i class="bi bi-camera"></i></div>
+                            }
+                            <input #fileInput type="file" class="d-none" (change)="onImageChange($event)" accept="image/*">
+                        </div>
+                        <small class="text-muted">Foto de Perfil *</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small">Nombre</label>
+                        <input type="text" class="form-control" formControlName="name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small">Apellido</label>
+                        <input type="text" class="form-control" formControlName="surname">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small">Edad</label>
+                        <input type="number" class="form-control" formControlName="age">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small">DNI</label>
+                        <input type="text" class="form-control" formControlName="dni">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small">Género</label>
+                        <select class="form-select" formControlName="genre">
+                            <option value="M">Masc</option>
+                            <option value="F">Fem</option>
+                            <option value="X">Otro</option>
+                        </select>
+                    </div>
+
+                    @if (selectedRole === Role.PACIENTE) {
+                        <div class="col-12 animate__animated animate__fadeIn">
+                            <label class="form-label fw-bold small">Obra Social</label>
+                            <select class="form-select" formControlName="medicalCoverage">
+                                @for(opt of medicalCoverageList; track opt.value) {
+                                    <option [value]="opt.value">{{ opt.label }}</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    @if (selectedRole === Role.ESPECIALISTA) {
+                        <div class="col-12 animate__animated animate__fadeIn">
+                            <label class="form-label fw-bold small">Especialidades (Ctrl + click para varias)</label>
+                            <select class="form-select" formControlName="specialties" multiple style="height: 100px;">
+                                @for(spec of specialtiesList; track spec) {
+                                    <option [value]="spec">{{ spec }}</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small">Email</label>
+                        <input type="email" class="form-control" formControlName="email">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small">Contraseña</label>
+                        <input type="password" class="form-control" formControlName="password">
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex gap-2">
+                    <button type="button" class="btn btn-light flex-grow-1" (click)="close.emit()" [disabled]="isLoading">Cancelar</button>
+                    <button type="submit" class="btn btn-danger flex-grow-1" [disabled]="newUserForm.invalid || isLoading">
+                        @if (isLoading) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                        Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

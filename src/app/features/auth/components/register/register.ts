@@ -40,7 +40,7 @@ export class Register {
   // Propiedad para previsualizar la imagen seleccionada
   public profileImagePreview: string | null = null;
 
-  // 
+  // Propiedad para trackear validaciones
   public registerForm!: FormGroup;
 
   constructor(private authService: AuthService, private customValidatorsService: CustomValidators, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
@@ -185,7 +185,7 @@ export class Register {
     const input = event.target as HTMLInputElement;
     const cleanedValue = input.value.replace(/[^0-9]/g, '');
     
-    // Actualizamos el valor del control de forma manual para evitar desincronización
+    // Actualizo el valor del control de forma manual para evitar desincronización
     this.dni.setValue(cleanedValue, { emitEvent: false });
   }
 

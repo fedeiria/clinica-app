@@ -8,6 +8,7 @@ import { Profile } from './pages/profile/profile';
 import { UserManagement } from './pages/user-management/user-management';
 import { GenrePipe } from "../../shared/pipes/genre/genre-pipe";
 import { DniPipe } from "../../shared/pipes/dni/dni-pipe";
+import { SharedModule } from "../../shared/shared-module";
 
 
 @NgModule({
@@ -22,7 +23,8 @@ import { DniPipe } from "../../shared/pipes/dni/dni-pipe";
     GenrePipe,
     DniPipe,
     FormsModule,
-    NgxPaginationModule
+    NgxPaginationModule,
+    SharedModule
 ]
 })
 export class DashboardModule { }

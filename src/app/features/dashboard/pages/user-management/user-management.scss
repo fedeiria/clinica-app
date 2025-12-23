@@ -18,11 +18,62 @@
 }
 
 /* Paginacion */
-.pagination-styles::ng-deep a {
-    border-radius: 8px;
-}
-
-.pagination-styles::ng-deep .current {
+/* .pagination-styles::ng-deep .current {
     border-radius: 8px;
     background-color: #cc0000;
+} */
+
+.page-container {
+    max-width: 1400px; // Evita que en pantallas ultra-anchas las cards se estiren de más
+    margin: 0 auto;
+}
+
+.user-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    border-radius: 12px;
+    
+    &:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+    }
+}
+
+.input-group-text {
+    border-radius: 8px 0 0 8px;
+}
+
+.form-control {
+    border-radius: 0 8px 8px 0;
+    &:focus {
+        background-color: #fff;
+    }
+}
+
+/* Paginación con tu color rojo */
+.pagination-styles::ng-deep {
+    .ngx-pagination {
+        margin-bottom: 0;
+        
+        .current {
+            background: #dc3545 !important;
+            border-radius: 6px;
+            padding: 5px 12px;
+        }
+
+        a {
+            border-radius: 6px;
+            text-decoration: none;
+            color: #dc3545;
+            &:hover {
+                background: #f8d7da;
+            }
+        }
+    }
+}
+
+// Para dispositivos móviles reducir el padding
+@media (max-width: 768px) {
+    .page-container {
+        padding: 1rem !important;
+    }
 }

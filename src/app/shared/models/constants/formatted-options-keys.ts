@@ -7,7 +7,7 @@ import { OTHER_COVERAGE_KEY, OTHER_SPECIALTY_KEY } from "./special-keys";
  * Lista de especialidades formateada para componentes Select/Dropdowns.
  * Incluye la opción 'Otra' al final.
  */
-export const SPECIALTIES_OPTIONS: IDropdownSelectOption[] = [
+export const MEDICAL_SPECIALTIES_OPTIONS: IDropdownSelectOption[] = [
     ...RAW_SPECIALTIES.map(item => ({ label: item, value: item })),
     { label: OTHER_SPECIALTY_KEY, value: OTHER_SPECIALTY_KEY }
 ];
