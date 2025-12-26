@@ -9,10 +9,12 @@ import { UserManagement } from './pages/user-management/user-management';
 import { GenrePipe } from "../../shared/pipes/genre/genre-pipe";
 import { DniPipe } from "../../shared/pipes/dni/dni-pipe";
 import { SharedModule } from "../../shared/shared-module";
+import { Appointments } from './pages/appointments/appointments';
 
 
 @NgModule({
   declarations: [
+    Appointments,
     Dashboard,
     Profile,
     UserManagement

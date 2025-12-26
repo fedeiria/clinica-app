@@ -25,7 +25,7 @@
                 <div class="input-group">
                     <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
                     <input name="search" [(ngModel)]="this.searchText" class="form-control border-0 shadow-none"
-                        type="search" placeholder="Buscar por nombre, DNI o email..." />
+                        type="search" placeholder="Buscar por Nombre, DNI o Email..." />
                 </div>
             </div>
         </div>
@@ -96,17 +96,6 @@
                 nextLabel="Siguiente">
             </pagination-controls>
         </div>
-
-        <!-- <div class="d-flex justify-content-end mt-4 mb-5">
-            <div class="pagination-wrapper shadow-sm bg-white px-3 py-2 rounded-3 border">
-                <pagination-controls 
-                    class="pagination-styles" 
-                    (pageChange)="page = $event" 
-                    previousLabel="Anterior" 
-                    nextLabel="Siguiente">
-                </pagination-controls>
-            </div>
-        </div> -->
     }
     @else {
         <app-spinner />

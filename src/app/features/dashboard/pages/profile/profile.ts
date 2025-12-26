@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
-import { Role } from '../../../../shared/models/enums/role';
+import { Role } from '../../../../shared/models/enums/role/role';
 import { UserService } from '../../../../core/services/user/user-service';
 import { StorageService } from '../../../../core/services/storage/storage-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';

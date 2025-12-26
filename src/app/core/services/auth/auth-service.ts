@@ -3,7 +3,7 @@ import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { UserService } from '../user/user-service';
-import { Role } from '../../../shared/models/enums/role';
+import { Role } from '../../../shared/models/enums/role/role';
 import { IUserProfile } from '../../../shared/models/interfaces/user/iuser-profile';
 import { IRegisterData } from '../../../shared/models/interfaces/register/iregister-data';
 import { IUserLoginRecord } from '../../../shared/models/interfaces/user/iuser-login-record';

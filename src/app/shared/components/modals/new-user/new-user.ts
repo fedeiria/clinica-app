@@ -1,10 +1,12 @@
 import { Component, output, OutputEmitterRef, OnInit } from '@angular/core';
-import { FormControl, FormGroup, NonNullableFormBuilder, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
-import { Role } from '../../../models/enums/role';
+import { FormGroup, NonNullableFormBuilder, Validators, ValidatorFn, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
+
+import { Role } from '../../../models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidators } from '../../../../core/services/validators/custom-validators';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { MEDICAL_COVERAGES_OPTIONS, MEDICAL_SPECIALTIES_OPTIONS } from '../../../models/constants/formatted-options-keys';
+import { OTHER_COVERAGE_KEY, OTHER_SPECIALTY_KEY } from '../../../models/constants/special-keys';
 
 @Component({
   selector: 'app-new-user',
@@ -28,8 +30,16 @@ export class NewUser implements OnInit {
   private readonly MAX_AGE = 115
   private readonly MIN_AGE_PATIENT = 18;
 
+  // Listado de coberturas medicas y especialidades medicas
   public readonly medicalCoverageList = MEDICAL_COVERAGES_OPTIONS;
   public readonly specialtiesList = MEDICAL_SPECIALTIES_OPTIONS;
+
+  // Manejo de opciones 'otra' para 'Paciente' y 'Especialista'
+  public readonly OTHER_COVERAGE_KEY = OTHER_COVERAGE_KEY;
+  public readonly OTHER_SPECIALTY_KEY = OTHER_SPECIALTY_KEY;
+
+  // Array para guardar 'Otras' especialidades
+  public otherSpecialtiesArray: string[] = [];
 
   public newUserForm!: FormGroup;
   public profileImagePreview: string | null = null;
@@ -38,6 +48,7 @@ export class NewUser implements OnInit {
 
   ngOnInit(): void {
     this.initForm();
+    this.subscribeToMedicalCoverageAndMedicalSpecialties();
   }
 
   private initForm(): void {
@@ -90,7 +101,16 @@ export class NewUser implements OnInit {
       }),
 
       // Especialidades Medicas
-      specialties: [[] as string[]],
+      specialties: this.formBuilder.control<string[]>([], {
+        validators: [Validators.required, this.validateOtherSpecialtyRequired()],
+        updateOn: 'change'
+      }),
+      otherSpecialty: this.formBuilder.control<string>({ value: '', disabled: true }, {
+        validators: [Validators.required, Validators.minLength(2), Validators.maxLength(25)],
+        updateOn: 'change'
+      }),
+    }, {
+      validators: this.customValidatorsService.confirmPassword()
     });
 
     this.updateValidators();
@@ -119,9 +139,9 @@ export class NewUser implements OnInit {
 
   /**
    * Validador personalizado para asegurar que la edad calculada a partir de la fecha
-   * de nacimiento esté dentro de un rango [minAge, maxAge].
-   * @param minAge Edad mínima permitida.
-   * @param maxAge Edad máxima permitida.
+   * de nacimiento esté dentro de un rango [minAge, maxAge]
+   * @param minAge Edad mínima permitida
+   * @param maxAge Edad máxima permitida
    */
   private validateMinMaxAge(minAge: number, maxAge: number): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -153,6 +173,31 @@ export class NewUser implements OnInit {
   }
 
   /**
+   * Bloquea cualquier tecla que no sea un número (0-9)
+   * @param event 
+   */
+  public onlyNumbers(event: KeyboardEvent): void {
+    const pattern = /[0-9]/;
+    const inputChar = String.fromCharCode(event.charCode);
+
+    if (!pattern.test(inputChar)) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * Limpia el campo si el usuario pega texto con letras o caracteres especiales
+   * @param event Accion a ejecutar
+   */
+  public onDniInput(event: any): void {
+    const input = event.target as HTMLInputElement;
+    const cleanedValue = input.value.replace(/[^0-9]/g, '');
+
+    // Actualizo el valor del control de forma manual para evitar desincronización
+    this.dni.setValue(cleanedValue, { emitEvent: false });
+  }
+
+  /**
    * Setea el rol del usuario
    * @param role Valor del rol a setear
    */
@@ -161,22 +206,70 @@ export class NewUser implements OnInit {
     this.updateValidators();
   }
 
-  private updateValidators(): void {
-    const coverage = this.newUserForm.get('medicalCoverage');
-    const specialties = this.newUserForm.get('specialties');
+  /**
+   * Suscripcion a los cambios de seleccion de 'Cobertura Medica' y 'Especialidades Medicas'
+   */
+  private subscribeToMedicalCoverageAndMedicalSpecialties(): void {
 
-    // Reset de validadores
-    coverage?.clearValidators();
-    specialties?.clearValidators();
+    // Lógica para Cobertura Medica
+    this.newUserForm.get('medicalCoverage')?.valueChanges.subscribe(value => {
+      const otherControl = this.newUserForm.get('otherMedicalCoverage');
+
+      if (value === OTHER_COVERAGE_KEY) {
+        otherControl?.enable();
+        otherControl?.setValidators([Validators.required, Validators.minLength(2)]);
+      }
+      else {
+        otherControl?.disable();
+        otherControl?.setValue('');
+      }
+
+      otherControl?.updateValueAndValidity();
+    });
+
+    // Lógica para Especialidades
+    this.newUserForm.get('specialties')?.valueChanges.subscribe((values: string[]) => {
+      const otherControl = this.newUserForm.get('otherSpecialty');
+
+      if (values?.includes(OTHER_SPECIALTY_KEY)) {
+        otherControl?.enable();
+        otherControl?.setValidators([Validators.required, Validators.minLength(2)]);
+      }
+      else {
+        otherControl?.disable();
+        otherControl?.setValue('');
+      }
+
+      otherControl?.updateValueAndValidity();
+    });
+  }
+
+  /**
+   * Actualiza los validadores para los campos 'medicalCoverage' y 'specialties'
+   */
+  private updateValidators(): void {
+    const medicalCoverageControl = this.newUserForm.get('medicalCoverage');
+    const specialtiesControl = this.newUserForm.get('specialties');
+    const otherMedicalControl = this.newUserForm.get('otherMedicalCoverage');
+    const otherSpecialtyControl = this.newUserForm.get('otherSpecialty');
+
+    // Reset total
+    [medicalCoverageControl, specialtiesControl, otherMedicalControl, otherSpecialtyControl].forEach(control => {
+      control?.clearValidators();
+      control?.disable(); // Deshabilito todo
+    });
 
     if (this.selectedRole === Role.PACIENTE) {
-      coverage?.setValidators([Validators.required]);
-    } else if (this.selectedRole === Role.ESPECIALISTA) {
-      specialties?.setValidators([Validators.required, Validators.minLength(1)]);
+      medicalCoverageControl?.enable();
+      medicalCoverageControl?.setValidators([Validators.required]);
+    }
+    else if (this.selectedRole === Role.ESPECIALISTA) {
+      specialtiesControl?.enable();
+      specialtiesControl?.setValidators([Validators.required]);
     }
 
-    coverage?.updateValueAndValidity();
-    specialties?.updateValueAndValidity();
+    medicalCoverageControl?.updateValueAndValidity();
+    specialtiesControl?.updateValueAndValidity();
   }
 
   /**
@@ -185,14 +278,37 @@ export class NewUser implements OnInit {
    */
   public onImageChange(event: any): void {
     const file = event.target.files[0];
+
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
         this.profileImagePreview = reader.result as string;
         this.newUserForm.patchValue({ profileImage: this.profileImagePreview });
       };
+
       reader.readAsDataURL(file);
     }
+  }
+
+  /**
+   * Validador que comprueba que si se selecciona 'Otra' especialidad (que el array de especialidades personalizadas -otherSpecialtiesArray- no este vacio)
+   * @returns La función validadora
+   */
+  private validateOtherSpecialtyRequired(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const selectedSpecialties: string[] = control.value;
+
+      // Verifico si la clave 'Otra' esta seleccionada en el FormControl
+      const otherSelected = selectedSpecialties?.includes(this.OTHER_SPECIALTY_KEY);
+
+      // Si 'Otra' esta seleccionada y el array personalizado esta vacio, la validacion falla
+      if (otherSelected && this.otherSpecialtiesArray.length === 0) {
+        return { otherSpecialtyRequired: true };
+      }
+
+      // Validacion pasa (o 'Otra' no está seleccionada, o si lo esta y hay especialidades)
+      return null;
+    };
   }
 
   /**
@@ -202,27 +318,73 @@ export class NewUser implements OnInit {
   async onSubmit(): Promise<void> {
     if (this.newUserForm.invalid) return;
 
+    // Aseguro que haya una imagen seleccionada
+    if (!this.profileImagePreview) {
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Debe seleccionar una foto de perfil.',
+        showConfirmButton: true
+      });
+
+      return;
+    }
+
     this.isLoading = true;
+
     try {
-      const data = {
-        ...this.newUserForm.getRawValue(),
+      const formValue = this.newUserForm.getRawValue();
+
+      let finalData: any = {
+        ...formValue,
         roleName: this.selectedRole,
-        // Si es Admin, el especialista queda aprobado por defecto o viceversa según tu lógica
-        approved: this.selectedRole === Role.ESPECIALISTA ? true : null
+        profileImageFile: this.profileImagePreview
       };
 
-      await this.authService.register(data);
+      // --- LÓGICA PARA ESPECIALISTA ---
+      if (this.selectedRole === Role.ESPECIALISTA) {
+        let specialtiesArray = [...formValue.specialties];
+
+        if (specialtiesArray.includes(this.OTHER_SPECIALTY_KEY)) {
+          specialtiesArray = specialtiesArray.filter(s => s !== this.OTHER_SPECIALTY_KEY);
+          specialtiesArray.push(formValue.otherSpecialty);
+        }
+
+        finalData.medicalSpecialty = specialtiesArray;
+        finalData.specialtyApprovedByAdmin = false;
+      }
+
+      // --- LÓGICA PARA PACIENTE ---
+      if (this.selectedRole === Role.PACIENTE) {
+        if (formValue.medicalCoverage === this.OTHER_COVERAGE_KEY) {
+          finalData.medicalCoverage = formValue.otherMedicalCoverage;
+        }
+      }
+
+      // Limpieza: elimino campos que solo sirven para el formulario pero no para la DB
+      delete finalData.otherSpecialty;
+      delete finalData.otherMedicalCoverage;
+      delete finalData.repeatPassword;
+      delete finalData.profileImagePreview;
+
+      // Llamada al servicio
+      await this.authService.register(finalData);
 
       this.modalService.showConfirmationModalMessage({
         title: 'Clínica App',
-        content: `Usuario ${this.selectedRole} creado correctamente.`,
+        content: `El usuario ${this.selectedRole.toLowerCase()} ha sido creado correctamente.`,
         showConfirmButton: true
       });
 
       this.close.emit();
     }
-    catch (error) {
-      console.error(error);
+    catch (error: any) {
+      console.error('Error al crear usuario: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'No se pudo crear el usuario: ' + (error.message || 'Error desconocido'),
+        showConfirmButton: true
+      });
     }
     finally {
       this.isLoading = false;
@@ -232,7 +394,56 @@ export class NewUser implements OnInit {
   /**
    * Getters para el HTML
    */
-  get f() {
-    return this.newUserForm.controls;
+  // GETTERS
+  get name(): FormControl<string> {
+    return this.newUserForm.get('name') as FormControl<string>;
+  }
+
+  get surname(): FormControl<string> {
+    return this.newUserForm.get('surname') as FormControl<string>;
+  }
+
+  get dateOfBirth(): FormControl<string | null> {
+    return this.newUserForm.get('dateOfBirth') as FormControl<string | null>;
+  }
+
+  get dni(): FormControl<string | null> {
+    return this.newUserForm.get('dni') as FormControl<string | null>;
+  }
+
+  get genre(): FormControl<string> {
+    return this.newUserForm.get('genre') as FormControl<string>;
+  }
+
+  get email(): FormControl<string> {
+    return this.newUserForm.get('email') as FormControl<string>;
+  }
+
+  get password(): FormControl<string> {
+    return this.newUserForm.get('password') as FormControl<string>;
+  }
+
+  get repeatPassword(): FormControl<string> {
+    return this.newUserForm.get('repeatPassword') as FormControl<string>;
+  }
+
+  get medicalCoverage(): FormControl<string> {
+    return this.newUserForm.get('medicalCoverage') as FormControl<string>;
+  }
+
+  get otherMedicalCoverage(): FormControl<string> {
+    return this.newUserForm.get('otherMedicalCoverage') as FormControl<string>;
+  }
+
+  get specialties(): FormControl<string[]> {
+    return this.newUserForm.get('specialties') as FormControl<string[]>;
+  }
+
+  get otherSpecialty(): FormControl<string> {
+    return this.newUserForm.get('specialties') as FormControl<string>;
+  }
+
+  get profileImage(): FormControl {
+    return this.newUserForm.get('profileImage') as FormControl;
   }
 }

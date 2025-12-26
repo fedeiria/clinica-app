@@ -1,12 +1,12 @@
 import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
-import { Role } from '../../../../shared/models/enums/role';
+import { Role } from '../../../../shared/models/enums/role/role';
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { AppointmentsService } from '../../../../core/services/appointments/appointments-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';
-import { Router } from '@angular/router';
 import { UserService } from '../../../../core/services/user/user-service';
 import { IAppointmentData } from '../../../../shared/models/interfaces/appointment/iappointment-data';
 
@@ -60,7 +60,7 @@ export class UserManagement implements OnInit {
     }
     catch (error) {
       console.error('[UserManagement]: Error al cargar los usuarios: ', error);
-      this.errorMessage = 'Se produjo un error al intentar cargar los usuarios.';
+      this.errorMessage = 'Se produjo un error al intentar cargar los usuarios. Por favor, recargue la pagina y reintente nuevamente.';
     }
     finally {
       this.isLoading = false;
@@ -166,7 +166,7 @@ export class UserManagement implements OnInit {
     
     try {
       // Obtengo los turnos del paciente
-      const appointments: IAppointmentData[] = await this.appointmentsService.getAllAppoinmentsByPatient(patientId);
+      const appointments: IAppointmentData[] = await this.appointmentsService.getAllAppointmentsByPatient(patientId);
 
       if (appointments.length === 0) {
         this.modalService.showConfirmationModalMessage({
@@ -285,8 +285,9 @@ export class UserManagement implements OnInit {
   /**
    * Maneja el evento cuando un nuevo usuario es creado. Cierra el modal y recarga la lista de usuarios
    */
-  public handleUserCreated(): void {
+  public async handleUserCreated(): Promise<void> {
     this.toggleNewUserModal();
-    this.loadAllUsers();
+
+    await this.loadAllUsers();
   }
 }

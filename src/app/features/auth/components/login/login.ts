@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@angular/forms';
 
-import { Role } from '../../../../shared/models/enums/role';
+import { Role } from '../../../../shared/models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidators } from '../../../../core/services/validators/custom-validators';
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';

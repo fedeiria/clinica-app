@@ -1,4 +1,4 @@
-import { Role } from '../../enums/role';
+import { Role } from '../../enums/role/role';
 
 export interface IUserProfile {
     // === Clave principal y de Relación con auth.users ===

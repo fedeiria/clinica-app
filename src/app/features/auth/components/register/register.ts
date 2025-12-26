@@ -4,7 +4,7 @@ import { ReCaptchaV3Service } from 'ng-recaptcha';
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, NonNullableFormBuilder, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
-import { Role } from '../../../../shared/models/enums/role';
+import { Role } from '../../../../shared/models/enums/role/role';
 import { IPatientRegisterData } from '../../../../shared/models/interfaces/register/ipatient-register-data';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidators } from '../../../../core/services/validators/custom-validators';
@@ -258,12 +258,14 @@ export class Register {
    */
   public onImageChange(event: any): void {
     const file = event.target.files[0];
+
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
         this.profileImagePreview = reader.result as string;
         this.registerForm.patchValue({ profileImage: this.profileImagePreview });
       };
+      
       reader.readAsDataURL(file);
     }
   }

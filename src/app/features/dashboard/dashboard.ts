@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { IUserProfile } from '../../shared/models/interfaces/user/iuser-profile';
 import { UserService } from '../../core/services/user/user-service';
 import { AuthService } from '../../core/services/auth/auth-service';
-import { Role } from '../../shared/models/enums/role';
+import { Role } from '../../shared/models/enums/role/role';
 import { Router } from '@angular/router';
 import { ModalService } from '../../core/services/modals/modal-service';
 

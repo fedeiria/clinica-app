@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
-import { Role } from '../../../shared/models/enums/role';
+import { Role } from '../../../shared/models/enums/role/role';
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { StorageService } from '../storage/storage-service';
 import { IUserProfile } from '../../../shared/models/interfaces/user/iuser-profile';

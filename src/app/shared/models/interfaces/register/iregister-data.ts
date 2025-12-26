@@ -1,4 +1,4 @@
-import { Role } from "../../enums/role";
+import { Role } from "../../enums/role/role";
 
 export interface IRegisterData {
     // Datos de Autenticación
