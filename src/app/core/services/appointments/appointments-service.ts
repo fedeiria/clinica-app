@@ -16,7 +16,7 @@ export class AppointmentsService {
     *,
     appointment_status(name),
     specialist:specialist_id(name, surname),
-    patient:patient_id(name, surname, age, dni, email)
+    patient:patient_id(name, surname, date_of_birth, dni, email)
   `;
 
   constructor(private supabaseService: SupabaseService) { }

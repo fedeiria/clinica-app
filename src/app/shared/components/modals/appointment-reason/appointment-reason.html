@@ -1,0 +1,43 @@
+<div class="modal d-block bg-black bg-opacity-50" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content shadow-xl border-0 rounded-4">
+            
+            <div class="modal-header rounded-top-4 p-4" [ngClass]="colorClass">
+                <h5 class="modal-title fw-bold d-flex align-items-center">
+                    <i class="bi me-2 fs-4" [class]="actionType === 'rechazar' ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill'"></i>
+                    {{ title }}
+                </h5>
+            </div>
+
+            <div class="modal-body p-4" [formGroup]="reasonForm">
+                <p class="text-muted small mb-3">
+                    Por favor, ingrese el motivo del <strong>{{ actionType }}</strong>.
+                </p>
+
+                <div class="form-group">
+                    <label for="reason" class="form-label fw-bold">Razón (Máximo {{ maxChars }} caracteres)</label>
+                    <textarea id="reason" formControlName="reasonText" class="form-control" rows="4" placeholder="Ingrese un motivo, máximo 200 caracteres..."></textarea>
+                    
+                    @if (reasonForm.get('reasonText')?.invalid && reasonForm.get('reasonText')?.touched) {
+                        <div class="text-danger small mt-1">
+                            @if (reasonForm.get('reasonText')?.errors?.['required']) {
+                                El motivo es obligatorio para poder {{ actionType }}.
+                            }
+                        </div>
+                    }
+                    <div class="text-end small text-muted">
+                        {{ reasonForm.get('reasonText')?.value?.length || 0 }} / {{ maxChars }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light" (click)="cancelAction()">Volver</button>
+                
+                <button type="button" [class]="actionType === 'rechazar' ? 'btn btn-warning' : 'btn btn-danger'" class="fw-bold" [disabled]="reasonForm.invalid" (click)="confirm()">
+                    <i class="bi bi-check-circle-fill me-2"></i> Confirmar {{ actionType | titlecase }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

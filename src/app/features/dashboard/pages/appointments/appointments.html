@@ -7,6 +7,11 @@
         </h3>
     </div>
 
+    <!-- Boton para generar nuevos turnos -->
+    <button type="button" class="btn btn-outline-primary fw-semibold" (click)="showNewAppointmentModal = true">
+            <i class="bi bi-person-plus-fill me-2"></i> Nuevo Turno
+    </button>
+
     <!-- Barra de busqueda -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body p-2">
@@ -136,10 +141,20 @@
 
 </div>
 
-<!-- Muestro Modal para cancelar / rechazar el turno -->
-<!-- @if (showCancellationReasonModal) {
-    <app-cancellation-reason-modal (result)="handleReasonModalResult($event)" />
+<!-- Muestro el modal para crear nuevos turnos -->
+<!-- @if (showNewAppointmentModal) {
+    <app-appointment-modal
+        (close)="showNewAppointmentModal = false"
+        (appointmentConfirmed)="getMyAppointments()" />
 } -->
+
+<!-- Muestro Modal para cancelar / rechazar el turno -->
+@if (showAppointmentReasonModal) {
+    <app-appointment-reason 
+        [actionType]="appointmentStatusToApply === appointmentStatus.CANCELADO ? 'cancelar' : 'rechazar'"
+        (onConfirm)="handleReasonModalResult($event)"
+        (onCancel)="closeReasonModal()" />
+}
 
 <!-- Muestro Modal Historia clinica -->
 <!-- @if (showClinicalHistoryModal && appointmentToActOn) {

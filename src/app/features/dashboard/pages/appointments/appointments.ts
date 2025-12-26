@@ -30,7 +30,10 @@ export class Appointments {
   public userLogged: IUserProfile | null = null;
 
   // Muestra el modal de cancelacion de turno
-  public showCancellationReasonModal: boolean = false;
+  public showAppointmentReasonModal: boolean = false;
+
+  // muestra el modal de nuevo turno
+  public showNewAppointmentModal: boolean = false;
 
   // Muestra el modal de historia clinica
   public showClinicalHistoryModal: boolean = false;
@@ -42,7 +45,7 @@ export class Appointments {
   public readonly appointmentStatus = AppointmentStatus;
 
   // El ID del estado final que se aplicara al turno
-  private appointmentStatusToApply: AppointmentStatus | null = null;
+  public appointmentStatusToApply: AppointmentStatus | null = null;
 
   // Array para obtener los turnos asignados al especialista
   public myAppointments: IAppointmentData[] = [];
@@ -184,7 +187,7 @@ export class Appointments {
     });
 
     if (isConfirmed && appointment.id) {
-      this.showCancellationReasonModal = true;
+      this.showAppointmentReasonModal = true;
     }
     else {
       // Limpio las variables si el usuario cancela la accion
@@ -194,25 +197,21 @@ export class Appointments {
   }
 
   /**
-   * Muestra un modal de confirmacion y, si el usuario confirma, entonces cancela el turno a traves del servicio
-   * @param appointment el turno a cancelar
+   * Abre directamente el modal de razón para cancelar el turno
    */
-  public async cancelAppointment(appointment: IAppointmentData): Promise<void> {
-    const title = 'Clinica Online - Cancelar Turno';
-    const content = `¿Está seguro que desea cancelar el turno con ${appointment.patientName} ${appointment.patientSurname} para el día ${appointment.appointmentDate} a las ${appointment.appointmentTime}?`;
-
-    await this.promptStatusChange(appointment, AppointmentStatus.CANCELADO, title, content);
+  public cancelAppointment(appointment: IAppointmentData): void {
+    this.appointmentToActOn = appointment;
+    this.appointmentStatusToApply = AppointmentStatus.CANCELADO;
+    this.showAppointmentReasonModal = true;
   }
 
   /**
-   * Muestra un modal de confirmacion y, si el usuario confirma, entonces rechaza el turno a traves del servicio
-   * @param appointment el turno a rechazar
+   * Abre directamente el modal de razón para rechazar el turno
    */
-  public async declineAppointment(appointment: IAppointmentData): Promise<void> {
-    const title = 'Clinica Online - Rechazar Turno';
-    const content = `¿Está seguro que desea rechazar el turno con el especialista ${appointment.patientName} ${appointment.patientSurname} para el día ${appointment.appointmentDate} a las ${appointment.appointmentTime}?`;
-
-    await this.promptStatusChange(appointment, AppointmentStatus.RECHAZADO, title, content);
+  public declineAppointment(appointment: IAppointmentData): void {
+    this.appointmentToActOn = appointment;
+    this.appointmentStatusToApply = AppointmentStatus.RECHAZADO;
+    this.showAppointmentReasonModal = true;
   }
 
   /**
@@ -272,60 +271,68 @@ export class Appointments {
   }
 
   /**
-   * Actualiza el estado del turno a CANCELADO / RECHAZADO
-   * @param result los datos traidos del modal
-   * @returns 
+   * Procesa la acción final (Cancelar/Rechazar) con el motivo proporcionado
+   * @param reasonText El texto emitido por el componente hijo
    */
-  public async handleReasonModalResult(result: any): Promise<void> {
-    this.showCancellationReasonModal = false;
+  public async handleReasonModalResult(reasonText: string): Promise<void> {
+    // Cerramos el modal
+    this.showAppointmentReasonModal = false;
 
-    if (!result.isConfirmed || !this.appointmentToActOn || !this.appointmentStatusToApply) {
-      this.appointmentToActOn = null;
-      this.appointmentStatusToApply = null;
-
+    // Si por alguna razón no hay datos, limpiamos y salimos
+    if (!this.appointmentToActOn || !this.appointmentStatusToApply) {
+      this.cleanupActingVariables();
       return;
     }
 
-    const message = result.reasonText;
-    const appointment = this.appointmentToActOn;
+    const appointmentId = this.appointmentToActOn.id!;
     const newStatusId = this.appointmentStatusToApply;
-
-    // Limpio las variables despues de obtener sus valores
-    this.appointmentToActOn = null;
-    this.appointmentStatusToApply = null;
 
     this.isLoading = true;
 
     try {
-      // Llama al servicio para cancelar el turno
-      await this.appointmentsService.updateAppointmentStatus(appointment.id!, newStatusId, message);
+      // Ejecuto la actualización en la base de datos a través del servicio
+      await this.appointmentsService.updateAppointmentStatus(appointmentId, newStatusId, reasonText);
 
       const actionText = newStatusId === AppointmentStatus.CANCELADO ? 'cancelado' : 'rechazado';
 
-      // Muestro mensaje de exito
+      // Notifico el éxito con el modal genérico
       this.modalService.showConfirmationModalMessage({
-        title: 'Clínica App',
+        title: 'Operación Exitosa',
         content: `El turno ha sido ${actionText} correctamente.`,
         showConfirmButton: true,
       });
 
-      // Actualizo la lista de turnos
+      // Refresco la lista de turnos
       await this.getMyAppointments();
     }
     catch (error) {
-      const actionResult = newStatusId === AppointmentStatus.CANCELADO ? 'cancelar' : 'rechazar';
-
-      console.error('[Appointments] Error al cancelar turno: ', error);
-
+      console.error('[Appointments] Error al actualizar estado:', error);
       this.modalService.showConfirmationModalMessage({
-        title: 'Clínica App',
-        content: `Se produjo un error al intentar ${actionResult} el turno. por favor, intente nuevamente más tarde.`,
+        title: 'Error',
+        content: 'No se pudo completar la acción. Intente nuevamente.',
         showConfirmButton: true
       });
     }
     finally {
       this.isLoading = false;
+      this.cleanupActingVariables();
     }
+  }
+
+  /**
+   * Se ejecuta cuando el usuario cierra el modal sin confirmar
+   */
+  public closeReasonModal(): void {
+    this.showAppointmentReasonModal = false;
+    this.cleanupActingVariables();
+  }
+
+  /**
+   * Limpia las variables de estado temporales
+   */
+  private cleanupActingVariables(): void {
+    this.appointmentToActOn = null;
+    this.appointmentStatusToApply = null;
   }
 
   /**

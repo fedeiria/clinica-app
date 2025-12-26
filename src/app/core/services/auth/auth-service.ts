@@ -17,7 +17,7 @@ export class AuthService {
   // Propiedad para la tabla 'logins'
   private readonly LOGINS_TABLE = 'logins';
 
-  // subject para verificar que Supabase ha terminado la verificacion inicial
+  // Subject para verificar que Supabase ha terminado la verificacion inicial
   private readonly authReadySubject = new BehaviorSubject<boolean>(false);
   public readonly authReady$: Observable<boolean> = this.authReadySubject.asObservable();
 

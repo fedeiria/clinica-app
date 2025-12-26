@@ -1,1 +1,254 @@
-<p>new-appointment works!</p>
+<div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0, 0, 0, 0.5); z-index: 1050;" (click)="close.emit()" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" (click)="$event.stopPropagation()" @modalTransition>
+        <div class="modal-content shadow-lg border-0">
+            
+            <!-- Modal Header -->
+            <div class="modal-header bg-primary text-white border-bottom-0 rounded-top">
+                <h5 class="modal-title">
+                    <i class="bi bi-calendar-plus me-2"></i> Solicitar Nuevo Turno
+                </h5>
+                <button type="button" class="btn-close btn-close-white" aria-label="Close" (click)="close.emit()"></button>
+            </div>
+
+            <!-- Modal Form -->
+            <form [formGroup]="appointmentForm" (ngSubmit)="newAppointment()">
+                <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
+
+                    <!-- Seleccion Paciente -->
+                    @if (!isPatientLogged) {
+
+                        <h6 class="text-primary fw-bold mb-3">Paso 1: Seleccione Paciente</h6>
+                        <div class="mb-4">
+                            <label for="patient" class="form-label text-dark fw-semibold">Paciente</label>
+
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary dropdown-toggle text-start w-100" type="button" id="patientDropdown" aria-expanded="{{ isPatientDropdownOpen }}" (click)="togglePatientDropdown($event)"> @if (formData['patientId'].value) {
+                                    @for (patient of patientList; track patient.id) {
+                                        @if (patient.id === formData['patientId'].value) {
+                                            <span class="fw-bold me-2">{{ patient.name }} {{ patient.surname }}</span>
+                                            <span class="badge text-bg-secondary me-2 rounded-1">{{ patient.dni }}</span>
+                                            <span class="badge text-bg-primary rounded-1">{{ patient.medicalCoverage }}</span>
+                                        }
+                                    }
+                                }
+                                @else {
+                                    -- Seleccione un paciente --
+                                }
+                                </button>
+
+                                <ul class="dropdown-menu w-100" aria-labelledby="patientDropdown" [class.show]="isPatientDropdownOpen" (click)="$event.stopPropagation()" style="max-height: 250px; overflow-y: auto;">
+                                    <li (click)="selectPatient(null)">
+                                        <a class="dropdown-item fw-semibold text-danger" href="javascript:void(0)">
+                                            -- Deseleccionar Paciente --
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+
+                                    @for (patient of patientList; track patient.id) {
+                                        <li (click)="selectPatient(patient.id)"><a class="dropdown-item" href="javascript:void(0)">
+                                                <div class="fw-bold mb-1">{{ patient.name }} {{ patient.surname }}</div>
+                                                <div>
+                                                    <span class="badge text-bg-secondary me-2 rounded-1">{{ patient.dni }}</span>
+                                                    <span class="badge text-bg-primary rounded-1">{{ patient.medicalCoverage }}</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                            
+                            <select id="patient" formControlName="patientId" class="form-select d-none">
+                                <option [ngValue]="null" disabled>-- Seleccione un paciente --</option>
+                                @for (patient of patientList; track patient.id) {
+                                    <option [ngValue]="patient.id">{{ patient.name }} {{ patient.surname }}</option>
+                                }
+                            </select>
+
+                            @if (formData['patientId'].invalid && formData['patientId'].touched) {
+                                <div class="text-danger small mt-1">Debe seleccionar un paciente.</div>
+                            }
+                        </div>
+                    }
+
+                    <!-- Seleccion Especialista -->
+                    <h6 class="text-primary fw-bold mb-3">Paso {{ isPatientLogged ? '1' : '2' }}: Seleccione Profesional</h6>
+                    <div class="mb-4">
+                        
+                        @if (!isPatientLogged && !formData['patientId'].value) {
+                            <div class="alert alert-info py-2 small text-center fw-semibold">
+                                Seleccione un paciente primero.
+                            </div>
+                        }
+                        @else {
+                            <div class="d-flex flex-wrap gap-3 p-3 border rounded bg-light">
+                                @for (specialist of specialistList; track specialist.id) {
+                                    <button type="button" class="d-flex flex-column align-items-center p-2 border rounded-3 text-center transition-shadow"
+                                            [ngClass]="{
+                                                'shadow-primary-sm border-primary border-2': formData['specialistId'].value === specialist.id,
+                                                'bg-white shadow-sm border-light': formData['specialistId'].value !== specialist.id,
+                                                'opacity-50': formData['specialistId'].disabled
+                                            }"
+                                            [disabled]="formData['specialistId'].disabled"
+                                            (click)="formData['specialistId'].setValue(specialist.id)">
+                                        
+                                        <img [src]="getSpecialistImageUrl(specialist)" alt="Imagen de {{ specialist.name }}" class="rounded-3 mb-1" style="width: 70px; height: 70px; object-fit: cover;">
+                                        
+                                        <span class="small fw-semibold text-dark">
+                                            {{ specialist.name }}
+                                        </span>
+                                        <span class="small text-muted" style="line-height: 1;">
+                                            {{ specialist.surname }}
+                                        </span>
+                                    </button>
+                                }
+                            </div>
+
+                            @if (formData['specialistId'].hasError('required') && formData['specialistId'].touched) {
+                                <div class="text-danger small mt-1">Debe seleccionar un profesional.</div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Seleccion Especialidad -->
+                    <h6 class="text-primary fw-bold mb-3">Paso {{ isPatientLogged ? '2' : '3' }}: Seleccione Especialidad</h6>
+                    <div class="mb-4">
+                        
+                        @if (!formData['specialistId'].value) {
+                            <div class="alert alert-info py-2 small text-center fw-semibold">
+                                Seleccione un profesional primero.
+                            </div>
+                        }
+                        @else {
+                            <div [class.disabled-calendar]="formData['specialty'].disabled">
+                                <div class="d-flex flex-wrap gap-3 p-3 border rounded bg-light">
+                                    @for (specialty of specialistSpecialties; track specialty) {
+                                        <button type="button" class="d-flex flex-column align-items-center p-2 rounded-3 text-center transition-shadow flex-grow-1"
+                                                style="min-width: 120px;"
+                                                [ngClass]="{
+                                                    'shadow-primary-sm border-primary border-2': formData['specialty'].value === specialty,
+                                                    'bg-white shadow-sm border': formData['specialty'].value !== specialty
+                                                }"
+                                                (click)="formData['specialty'].setValue(specialty)">
+                                            
+                                            <img [src]="getSpecialtyImageUrl(specialty)" alt="Imagen de {{ specialty }}" class="rounded-3 mb-1" style="width: 50px; height: 50px; object-fit: contain;">
+                                            
+                                            <span class="small fw-semibold text-dark mt-1">
+                                                {{ specialty }}
+                                            </span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (formData['specialty'].hasError('required') && formData['specialty'].touched) {
+                                <div class="text-danger small mt-1">Debe seleccionar una especialidad.</div>
+                            }
+                        }
+                    </div>
+                    
+                    <!-- Seleccion de fecha -->
+                    <h6 class="text-primary fw-bold mb-3">Paso {{ isPatientLogged ? '3' : '4' }}: Fecha y Hora</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label text-dark fw-semibold">Fecha</label>
+                            
+                            @if (formData['specialty'].value) { @if (availableDays.length === 0) {
+                                    <div class="alert alert-info py-2 small text-center fw-semibold">
+                                        El especialista no tiene agenda disponible.
+                                    </div>
+                                }
+                                @else {
+                                    <div [class.disabled-calendar]="formData['appointmentDate'].disabled">
+                                        <div class="d-flex flex-wrap gap-2 p-2 border rounded">
+                                            
+                                            @for (day of availableDays; track day.getTime()) {
+                                                @if (isDayAvailable(day)) {
+                                                    <button type="button" class="btn fw-medium btn-sm d-flex flex-column align-items-center justify-content-center p-1"
+                                                            style="width: 75px; height: 75px; padding: 5px;"
+                                                            [ngClass]="{ 
+                                                                'btn-primary': formData['appointmentDate'].value?.getTime() === day.getTime(),
+                                                                'btn-outline-primary': formData['appointmentDate'].value?.getTime() !== day.getTime()
+                                                            }"
+                                                            (click)="formData['appointmentDate'].setValue(day)">
+                                                        <span class="small">{{ getDayName(day.getDay()) }}</span>
+                                                        <span class="fw-bold" style="font-size: 0.75rem;">{{ day | date:'dd/MM/yyyy' }}</span>
+                                                    </button>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+
+                                    @if (formData['appointmentDate'].invalid && formData['appointmentDate'].touched) {
+                                        <div class="text-danger small mt-1">Debe seleccionar una fecha.</div>
+                                    }
+                                }
+                            }
+                            @else if (formData['specialistId'].value) {
+                                <div class="alert alert-info py-2 small text-center fw-semibold">
+                                    Seleccione una especialidad para ver la disponibilidad.
+                                </div>
+                            }
+                            @else {
+                                <div class="alert alert-info py-2 small text-center fw-semibold">
+                                    Seleccione un profesional.
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Seleccion de horario -->
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label text-dark fw-semibold">Horario</label>
+                            
+                            @if (formData['appointmentDate'].value) {
+
+                                <div [class.disabled-times]="formData['appointmentTime'].disabled">
+                                    <div class="d-flex flex-wrap gap-2 p-2 border rounded">
+                                        @for (slot of availableTimeSlots; track slot.time) {
+                                            <button type="button" class="btn fw-medium btn-sm rounded-pill px-3"
+                                                    [ngClass]="{ 
+                                                        'btn-primary': formData['appointmentTime'].value === slot.time,
+                                                        'btn-outline-primary': formData['appointmentTime'].value !== slot.time,
+                                                        'opacity-50': slot.isDisabled
+                                                    }"
+                                                    [disabled]="slot.isDisabled"
+                                                    (click)="formData['appointmentTime'].setValue(slot.time)">
+                                                {{ slot.time }}
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                                
+                                @if (formData['appointmentTime'].invalid && formData['appointmentTime'].touched) {
+                                    <div class="text-danger small mt-1">Debe seleccionar un horario.</div>
+                                }
+                            }
+                            @else if (formData['specialty'].value) {
+                                <div class="alert alert-info py-2 small text-center fw-semibold">
+                                    Seleccione un día para ver los horarios disponibles.
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer bg-light border-top-0 rounded-bottom">
+                    <button type="button" class="btn btn-secondary fw-semibold" (click)="close.emit()">
+                        Cancelar
+                    </button>
+                    
+                    <!-- Boton confirmar -->
+                    <button type="submit" [disabled]="appointmentForm.invalid || isLoading" class="btn btn-primary fw-semibold">
+                        @if (isLoading) {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            Agendando...
+                        }
+                        @else {
+                            Confirmar Turno
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
