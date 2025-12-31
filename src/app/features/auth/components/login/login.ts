@@ -4,7 +4,7 @@ import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@ang
 
 import { Role } from '../../../../shared/models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
-import { CustomValidators } from '../../../../core/services/validators/custom-validators';
+import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 
@@ -27,7 +27,7 @@ export class Login {
     password: FormControl<string>;
   }>;
 
-  constructor(private authService: AuthService, private customValidatorService: CustomValidators, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private router: Router) { }
+  constructor(private authService: AuthService, private customValidatorService: CustomValidatorService, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private router: Router) { }
 
   ngOnInit(): void {
     this.loginForm = this.formBuilder.group(

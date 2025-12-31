@@ -1,5 +1,6 @@
 <div class="d-flex admin-layout">
 
+    <!-- Barra Lateral de Navegacion -->
     <nav class="sidebar p-3 shadow-lg d-flex flex-column bg-white">
         @if ((currentUser$ | async); as user) {
             <div class="text-center mb-4 border-bottom pb-3">
@@ -30,14 +31,6 @@
                 </li>
 
                 @if (user.roleName === Role.ADMINISTRADOR) {
-                    <!-- Seccion Aprobacion de Especialistas -->
-                    <li class="nav-item">
-                        <a class="nav-link link-dark d-flex align-items-center" 
-                           [routerLink]="['approve-specialist']" 
-                           routerLinkActive="active">
-                            <i class="bi bi-person-check-fill me-2"></i> Aprobación de Especialistas
-                        </a>
-                    </li>
 
                     <!-- Seccion Gestion de Usuarios -->
                     <li class="nav-item">
@@ -78,6 +71,7 @@
         }
     </nav>
 
+    <!-- Area de Contenido Principal -->
     <main class="content-area flex-grow-1 vh-100 overflow-hidden">
         <router-outlet />
     </main>

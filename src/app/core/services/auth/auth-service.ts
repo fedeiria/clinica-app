@@ -166,7 +166,7 @@ export class AuthService {
     }
 
     // Especialista no aprobado
-    if (user.roleName === Role.ESPECIALISTA && !user.specialtyApprovedByAdmin) {
+    if (user.roleName === Role.ESPECIALISTA && !user.specialistApprovedByAdmin) {
       await this.supabaseService.client.auth.signOut();
       throw new Error(AUTH_ERRORS.SPECIALIST_UNAPPROVED);
     }

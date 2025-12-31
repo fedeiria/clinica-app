@@ -3,7 +3,7 @@ import { FormGroup, NonNullableFormBuilder, Validators, ValidatorFn, AbstractCon
 
 import { Role } from '../../../models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
-import { CustomValidators } from '../../../../core/services/validators/custom-validators';
+import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { MEDICAL_COVERAGES_OPTIONS, MEDICAL_SPECIALTIES_OPTIONS } from '../../../models/constants/formatted-options-keys';
 import { OTHER_COVERAGE_KEY, OTHER_SPECIALTY_KEY } from '../../../models/constants/special-keys';
@@ -44,7 +44,7 @@ export class NewUser implements OnInit {
   public newUserForm!: FormGroup;
   public profileImagePreview: string | null = null;
 
-  constructor(private formBuilder: NonNullableFormBuilder, private authService: AuthService, private customValidatorsService: CustomValidators, private modalService: ModalService) { }
+  constructor(private formBuilder: NonNullableFormBuilder, private authService: AuthService, private customValidatorService: CustomValidatorService, private modalService: ModalService) { }
 
   ngOnInit(): void {
     this.initForm();
@@ -75,7 +75,7 @@ export class NewUser implements OnInit {
         updateOn: 'change'
       }),
       email: this.formBuilder.control('', {
-        validators: [Validators.required, Validators.pattern(this.customValidatorsService.EMAIL_REGEX)],
+        validators: [Validators.required, Validators.pattern(this.customValidatorService.EMAIL_REGEX)],
         updateOn: 'blur'
       }),
       password: this.formBuilder.control('', {
@@ -110,7 +110,7 @@ export class NewUser implements OnInit {
         updateOn: 'change'
       }),
     }, {
-      validators: this.customValidatorsService.confirmPassword()
+      validators: this.customValidatorService.confirmPassword()
     });
 
     this.updateValidators();

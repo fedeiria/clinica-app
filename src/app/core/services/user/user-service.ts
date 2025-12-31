@@ -142,6 +142,42 @@ export class UserService {
   }
 
   /**
+   * Retorna todos los usuarios con rol 'PACIENTE' de la tabla 'users'
+   * @returns Array IUserProfile con los datos mapeados
+   */
+  public async getAllPatientUsers(): Promise<IUserProfile[]> {
+    const { data, error } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .select(`*, role:role_id!inner(name)`)
+      .eq('role.name', Role.PACIENTE);
+
+    if (error) {
+      console.error('[UserService]: error en metodo getAllPatientUsers: ', error);
+      throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
+    }
+
+    return data.map(item => this.mapToIUser(item));
+  }
+
+  /**
+   * Retorna todos los usuarios con rol 'ESPECIALISTA' de la tabla 'users'
+   * @returns Array IUserProfile con los datos mapeados
+   */
+  public async getAllSpecialistUsers(): Promise<IUserProfile[]> {
+    const { data, error } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .select(`*, role:role_id!inner(name)`)
+      .eq('role.name', Role.ESPECIALISTA);
+
+    if (error) {
+      console.error('[UserService]: error en metodo getAllSpecialistUsers: ', error);
+      throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
+    }
+
+    return data.map(item => this.mapToIUser(item));
+  }
+
+  /**
    * Verifica si el usuario existe en la tabla 'public.users'
    * @param userEmail Correo electronico a verificar
    * @returns true | false
@@ -181,6 +217,25 @@ export class UserService {
   }
 
   /**
+   * Actualiza el estado del campo 'specialist_approved_by_admin' a true
+   * @param userId Id del usuario a aprobar
+   * @returns Promise<boolean>
+   */
+  public async approveSpecialist(userId: string): Promise<boolean> {
+    const { error } = await this.supabaseService.client
+      .from(this.USERS_TABLE)
+      .update({ specialist_approved_by_admin: true })
+      .eq('id', userId);
+
+    if (error) {
+      console.error("[UserService] Error al aprobar especialista: ", error);
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
    * Mapea el resultado del JOIN de Supabase a la interfaz IUser
    * @param profile Informacion del perfil del usuario
    * @param isEmailVerified true / false para verificar el email
@@ -205,7 +260,7 @@ export class UserService {
     // Asignación de campos específicos por rol
     if (user.roleName === Role.ESPECIALISTA) {
       user.medicalSpecialty = profile.medical_specialty;
-      user.specialtyApprovedByAdmin = profile.specialty_approved_by_admin;
+      user.specialistApprovedByAdmin = profile.specialist_approved_by_admin;
     }
     else if (user.roleName === Role.PACIENTE) {
       user.medicalCoverage = profile.medical_coverage;
@@ -245,10 +300,18 @@ export class UserService {
 
   /**
    * Obtiene el valor actual del perfil del usuario.
-   * @returns IUser | null
+   * @returns IUserProfile | null
    * */
   public getCurrentUserValue(): IUserProfile | null {
     return this.userSubject.value;
+  }
+
+  /**
+   * Devuelve el rol del usuario actual
+   * @returns Rol del usuario o null
+   */
+  public getCurrentUserRole(): Role | null {
+    return this.userSubject.value ? this.userSubject.value.roleName! : null;
   }
 
   /**

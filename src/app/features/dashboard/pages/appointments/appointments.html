@@ -5,12 +5,14 @@
         <h3 class="fw-bold text-dark mb-0">
             Mis Turnos
         </h3>
-    </div>
 
-    <!-- Boton para generar nuevos turnos -->
-    <button type="button" class="btn btn-outline-primary fw-semibold" (click)="showNewAppointmentModal = true">
-            <i class="bi bi-person-plus-fill me-2"></i> Nuevo Turno
-    </button>
+        @if (userLogged?.roleName !== Role.ESPECIALISTA) {
+            <!-- Boton para generar nuevos turnos -->
+            <button type="button" class="btn btn-outline-primary fw-semibold" (click)="showNewAppointmentModal = true">
+                <i class="bi bi-calendar-plus me-2"></i> Nuevo Turno
+            </button>
+        }
+    </div>
 
     <!-- Barra de busqueda -->
     <div class="card border-0 shadow-sm mb-4">
@@ -142,11 +144,11 @@
 </div>
 
 <!-- Muestro el modal para crear nuevos turnos -->
-<!-- @if (showNewAppointmentModal) {
-    <app-appointment-modal
+@if (showNewAppointmentModal) {
+    <app-new-appointment
         (close)="showNewAppointmentModal = false"
         (appointmentConfirmed)="getMyAppointments()" />
-} -->
+}
 
 <!-- Muestro Modal para cancelar / rechazar el turno -->
 @if (showAppointmentReasonModal) {

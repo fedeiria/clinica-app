@@ -39,6 +39,14 @@
                                 <p class="fw-normal mb-3 text-uppercase text-secondary small">
                                     {{ user.roleName }}
                                 </p>
+
+                                @if (user.roleName === Role.ESPECIALISTA) {
+                                    <!-- Boton para gestion horarios de trabajo -->
+                                    <button class="btn btn-outline-primary fw-semibold btn-manage-schedules">
+                                        <i class="bi bi-calendar-week me-2"></i>
+                                        Mis Horarios Laborales
+                                    </button>
+                                }
                             </div>
 
                             <div class="col-lg-8 p-4 p-md-5">

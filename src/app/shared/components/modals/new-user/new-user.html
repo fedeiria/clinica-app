@@ -1,8 +1,11 @@
 <div class="modal-overlay animate__animated animate__fadeIn">
-    <div class="modal-content shadow-lg border-0 rounded-4">
+    <div class="modal-content shadow-lg border-0">
         
+        <!-- Modal Header -->
         <div class="modal-header bg-danger text-white p-3">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-person-plus-fill me-2"></i> Alta de Nuevo Usuario</h5>
+            <h5 class="modal-title">
+                <i class="bi bi-person-plus-fill me-2"></i> Alta de Nuevo Usuario
+            </h5>
             <button type="button" class="btn-close btn-close-white" (click)="close.emit()"></button>
         </div>
 
@@ -13,7 +16,7 @@
                 <button type="button" class="btn" [ngClass]="selectedRole === Role.ADMINISTRADOR ? 'btn-danger' : 'btn-outline-danger'" (click)="setRole(Role.ADMINISTRADOR)">Administrador</button>
             </div>
 
-            <form [formGroup]="newUserForm" (ngSubmit)="onSubmit()">
+            <form [formGroup]="newUserForm" id="newUserForm" (ngSubmit)="onSubmit()">
                 <div class="row g-3">
                     
                     <!-- Foto de perfil -->
@@ -32,7 +35,7 @@
 
                     <!-- Nombre -->
                     <div class="col-md-6">
-                        <label class="form-label fw-bold small">Nombre *</label>
+                        <label class="form-label small fw-bold">Nombre</label>
                         <input type="text" class="form-control" formControlName="name">
                         @if (name.invalid && (name.dirty || name.touched)) {
                             <small class="text-danger mt-1 d-block">
@@ -48,7 +51,7 @@
 
                     <!-- Apellido -->
                     <div class="col-md-6">
-                        <label class="form-label fw-bold small">Apellido *</label>
+                        <label class="form-label small fw-bold">Apellido</label>
                         <input type="text" class="form-control" formControlName="surname">
                         @if (surname.invalid && (surname.dirty || surname.touched)) {
                             <small class="text-danger mt-1 d-block">
@@ -87,7 +90,7 @@
 
                     <!-- DNI -->
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">DNI *</label>
+                        <label class="form-label small fw-bold">DNI</label>
                         <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos ni letras" inputmode="numeric"
                             (keypress)="onlyNumbers($event)"
                             (input)="onDniInput($event)">
@@ -116,33 +119,25 @@
                         </select>
                     </div>
 
-                    <!-- PACIENTE -->
-                    @if (selectedRole === Role.PACIENTE) {
-                        <div class="col-md-12 animate__animated animate__fadeIn">
-                            <label class="form-label fw-bold small">Obra Social *</label>
-                            <select class="form-select" formControlName="medicalCoverage">
-                                @for(opt of medicalCoverageList; track opt.value) {
-                                    <option [value]="opt.value">{{ opt.label }}</option>
+                    <!-- Email -->
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Correo Electrónico</label>
+                        <input type="email" class="form-control" formControlName="email">
+                        @if (email.invalid && (email.dirty || email.touched)) {
+                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
+                                @if (email.hasError('required')) {
+                                    <span>Campo obligatorio.</span>
                                 }
-                            </select>
-                        </div> @if (medicalCoverage.value === OTHER_COVERAGE_KEY) {
-                            <div class="col-md-12 mt-2 animate__animated animate__fadeIn">
-                                <label class="form-label fw-semibold small">Nombre de Cobertura Médica *</label>
-                                <input type="text" class="form-control" formControlName="otherMedicalCoverage" placeholder="¿Cuál es su cobertura?">
-                                
-                                @if (otherMedicalCoverage.invalid && otherMedicalCoverage.touched) {
-                                    <small class="text-danger mt-1 d-block">
-                                        Este campo es obligatorio al seleccionar "Otra".
-                                    </small>
+                                @if (email.hasError('pattern')) {
+                                    <span>Formato de correo Electrónico inválido.</span>
                                 }
                             </div>
                         }
-                    }
+                    </div>
 
                     <!-- ESPECIALISTA -->
                     @if (selectedRole === Role.ESPECIALISTA) {
                         <div class="col-md-12 animate__animated animate__fadeIn">
-                            <label class="form-label fw-semibold">Especialidades *(Mantenga presionado Ctrl (o Cmd) para seleccionar varias.)</label>
                             <select class="form-select shadow-sm" formControlName="specialties" multiple style="height: 100px;">
                                 @for (specialty of specialtiesList; track specialty.value) {
                                     <option [value]="specialty.value">{{ specialty.label }}</option>
@@ -160,27 +155,37 @@
                                 <input type="text" class="form-control" formControlName="otherSpecialty" placeholder="Escriba la especialidad">
                             </div>
                         }
+                        <label class="form-label">(Mantenga presionado Ctrl (o Cmd) para seleccionar varias.)</label>
                     }
 
-                    <!-- Email -->
-                    <div class="col-md-6">
-                        <label class="form-label fw-bold small">Email</label>
-                        <input type="email" class="form-control" formControlName="email">
-                        @if (email.invalid && (email.dirty || email.touched)) {
-                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                @if (email.hasError('required')) {
-                                    <span>Campo obligatorio.</span>
+                    <!-- PACIENTE -->
+                    @if (selectedRole === Role.PACIENTE) {
+                        <div class="col-md-12 animate__animated animate__fadeIn">
+                            <label class="form-label fw-bold small">Obra Social *</label>
+                            <select class="form-select" formControlName="medicalCoverage">
+                                @for(opt of medicalCoverageList; track opt.value) {
+                                    <option [value]="opt.value">{{ opt.label }}</option>
                                 }
-                                @if (email.hasError('pattern')) {
-                                    <span>Formato de correo Electrónico inválido.</span>
+                            </select>
+                        </div>
+
+                        @if (medicalCoverage.value === OTHER_COVERAGE_KEY) {
+                            <div class="col-md-12 mt-2 animate__animated animate__fadeIn">
+                                <label class="form-label fw-semibold small">Nombre de Cobertura Médica *</label>
+                                <input type="text" class="form-control" formControlName="otherMedicalCoverage" placeholder="¿Cuál es su cobertura?">
+                                
+                                @if (otherMedicalCoverage.invalid && otherMedicalCoverage.touched) {
+                                    <small class="text-danger mt-1 d-block">
+                                        Este campo es obligatorio al seleccionar "Otra".
+                                    </small>
                                 }
                             </div>
                         }
-                    </div>
+                    }
 
                     <!-- Contraseña -->
                     <div class="col-md-6">
-                        <label class="form-label fw-bold small">Contraseña</label>
+                        <label class="form-label small fw-bold">Contraseña</label>
                         <input type="password" class="form-control" formControlName="password">
                         @if (password.invalid && (password.dirty || password.touched)) {
                             <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
@@ -197,11 +202,9 @@
                         }
                     </div>
 
-                    <!-- Repetir contraseña -->
+                    <!-- Repetir Contraseña -->
                     <div class="col-md-6">
-                        <label class="text-danger" for="repeatPassword" class="form-label">Repetir Contraseña
-                            <span class="text-danger">*</span>
-                        </label>
+                        <label class="form-label small fw-bold">Repetir Contraseña</label>
                         <input type="password" class="form-control" id="repeatPassword" formControlName="repeatPassword" placeholder="Repita la contraseña" [class.is-invalid]="repeatPassword.invalid && repeatPassword.touched">
                             @if (repeatPassword.invalid && (repeatPassword.dirty || repeatPassword.touched)) {
                                 @if (repeatPassword.hasError('required')) {
@@ -216,22 +219,22 @@
                                 }
                             }
                     </div>
-                    
                 </div>
 
-                <!-- Botones de Acción -->
-                <div class="mt-4 pt-3 border-top d-flex gap-2">
-                    <button type="button" class="btn btn-light flex-grow-1" (click)="close.emit()" [disabled]="isLoading">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="btn btn-danger flex-grow-1" [disabled]="newUserForm.invalid || isLoading">
-                        @if (isLoading) {
-                            <span class="spinner-border spinner-border-sm me-2"></span>
-                        }
-                        Crear Usuario
-                    </button>
-                </div>
             </form>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer bg-light p-3">
+            <button type="button" class="btn btn-light flex-grow-1 fw-bold" (click)="close.emit()" [disabled]="isLoading">
+                Cancelar
+            </button>
+            <button type="submit" form="newUserForm" class="btn btn-danger flex-grow-1 fw-bold" [disabled]="newUserForm.invalid || isLoading">
+                @if (isLoading) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                Crear Usuario
+            </button>
         </div>
     </div>
 </div>

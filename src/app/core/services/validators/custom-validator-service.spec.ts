@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { CustomValidators } from './custom-validators';
+import { CustomValidatorService } from './custom-validator-service';
 
 describe('CustomValidators', () => {
-  let service: CustomValidators;
+  let service: CustomValidatorService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(CustomValidators);
+    service = TestBed.inject(CustomValidatorService);
   });
 
   it('should be created', () => {

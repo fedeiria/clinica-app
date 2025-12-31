@@ -21,6 +21,36 @@ export class AppointmentsService {
 
   constructor(private supabaseService: SupabaseService) { }
 
+  /**
+   * Inserta un nuevo turno en la tabla 'appointments'
+   * @param appointmentData objeto a insertar
+   */
+  public async newAppointment(appointmentData: IAppointmentData) {
+
+    const appoinmentDataToInsert = {
+      patient_id: appointmentData.patientId,
+      specialist_id: appointmentData.specialistId,
+      specialty: appointmentData.specialty,
+      appointment_date: appointmentData.appointmentDate,
+      appointment_time: appointmentData.appointmentTime + ':00',
+      appointment_status_id: appointmentData.appointmentStatusId,
+      has_patient_review: appointmentData.hasPatientReview,
+      created_by: appointmentData.createdBy
+    }
+
+    const { error } = await this.supabaseService.client
+      .from(this.APPOINTMENTS_TABLE)
+      .insert(appoinmentDataToInsert);
+
+    if (error) {
+      throw new Error(`[AppointmentService] error al insertar turno: ${error.message}`);
+    }
+  }
+
+  /**
+   * Obtiene todos los turnos de la tabla 'appointments' de Supabase
+   * @returns Promise array mapeado a la interfaz IAppointmentData
+   */
   public async getAllAppointments(): Promise<IAppointmentData[]> {
     const { data, error } = await this.supabaseService.client
       .from(this.APPOINTMENTS_TABLE)
@@ -34,6 +64,11 @@ export class AppointmentsService {
     return this.mapToIAppointments(data);
   }
 
+  /**
+   * Obtiene todos los turnos de la tabla 'appointments' de Supabase de un especialista
+   * @param userId Id del especialista a obtener los turnos medicos
+   * @returns Promise array mapeado a la interfaz IAppointmentData
+   */
   public async getAllAppointmentsBySpecialist(userId: string): Promise<IAppointmentData[]> {
     const { data, error } = await this.supabaseService.client
       .from(this.APPOINTMENTS_TABLE)
@@ -48,6 +83,11 @@ export class AppointmentsService {
     return this.mapToIAppointments(data);
   }
 
+  /**
+   * Obtiene todos los turnos de la tabla 'appointments' de Supabase de un paciente
+   * @param userId Id del paciente a obtener los turnos medicos
+   * @returns Promise array mapeado a la interfaz IAppointmentData
+   */
   public async getAllAppointmentsByPatient(userId: string): Promise<IAppointmentData[]> {
     const { data, error } = await this.supabaseService.client
       .from(this.APPOINTMENTS_TABLE)
@@ -60,6 +100,37 @@ export class AppointmentsService {
       return [];
     }
     return this.mapToIAppointments(data);
+  }
+
+  /**
+   * Obtiene las horas de los turnos reservados (PENDIENTE | ACEPTADO)
+   * @param specialistId ID del especialista a buscar los horarios
+   * @param dateString Fechas de los turnos
+   * @returns Promise<string[]> Array con los turnos reservados
+   */
+  public async getBookedTimes(specialistId: string, dateString: string): Promise<string[]> {
+    const { data, error } = await this.supabaseService.client
+      .from(this.APPOINTMENTS_TABLE)
+      .select('appointment_time')
+      .eq('specialist_id', specialistId)
+      .eq('appointment_date', dateString)
+      .in('appointment_status_id', [AppointmentStatus.PENDIENTE, AppointmentStatus.ACEPTADO]);
+
+    if (error) {
+      console.error('[AppointmentsService] Error: ', error.message);
+      throw new Error('No se pudieron recuperar los turnos ocupados.');
+    }
+
+    if (!data) return [];
+
+    return data.map(item => {
+      const time = item.appointment_time;
+      if (!time) return '';
+
+      // Divido por ':' y tomamos los primeros dos componentes (HH y mm)
+      const [hours, minutes] = time.split(':');
+      return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+    }).filter(t => t !== ''); // Limpio posibles vacíos
   }
 
   /**

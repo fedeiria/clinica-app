@@ -1,11 +1,15 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { IUserProfile } from '../../../models/interfaces/user/iuser-profile';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-
+import { Component, EventEmitter, OnInit, Output, signal, computed, inject } from '@angular/core';
+import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@angular/forms';
 import { Role } from '../../../models/enums/role/role';
-import { IAppointmentData } from '../../../models/interfaces/appointment/iappointment-data';
-import { AppointmentsService } from '../../../../core/services/appointments/appointments-service';
+import { IUserProfile } from '../../../models/interfaces/user/iuser-profile';
 import { UserService } from '../../../../core/services/user/user-service';
+import { MedicalScheduleService } from '../../../../core/services/medical-schedule/medical-schedule-service';
+import { AppointmentsService } from '../../../../core/services/appointments/appointments-service';
+import { ModalService } from '../../../../core/services/modals/modal-service';
+import { AppointmentStatus } from '../../../models/enums/appointment/appointment-status';
+import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
+import { RAW_SPECIALTIES } from '../../../models/constants/medical-specialties';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-new-appointment',
@@ -13,186 +17,309 @@ import { UserService } from '../../../../core/services/user/user-service';
   templateUrl: './new-appointment.html',
   styleUrl: './new-appointment.scss',
 })
-export class NewAppointment {
+export class NewAppointment implements OnInit {
+  // Emite el cierre del modal
+  @Output() public close = new EventEmitter<void>();
 
-  @Input() userLogged: IUserProfile | null = null;
-  @Output() close = new EventEmitter<void>();
-  @Output() appointmentConfirmed = new EventEmitter<void>();
+  // Emite la confirmacion del turno para actualizar la tabla de los turnos
+  @Output() public appointmentConfirmed = new EventEmitter<void>();
 
-  public appointmentForm!: FormGroup;
-  public isLoading: boolean = false;
-  public isPatientLogged: boolean = false;
-  public isPatientDropdownOpen: boolean = false;
+  // Limite máximo para el calculo de los turnos a generar
+  public SCHEDULE_DATE_LIMIT: number = 30;
 
-  // Listas de datos
-  public patientList: IUserProfile[] = [];
-  public specialistList: IUserProfile[] = [];
-  public specialistSpecialties: string[] = [];
-  public availableDays: Date[] = [];
-  public availableTimeSlots: { time: string, isDisabled: boolean }[] = [];
-  
-  private specialistConfig: ISchedule[] = [];
-  private takenAppointments: IAppointmentData[] = [];
+  // Inyección de servicios (estilo moderno)
+  private formBuilder = inject(NonNullableFormBuilder);
+  private userService = inject(UserService);
+  private medicalScheduleService = inject(MedicalScheduleService);
+  private appointmentsService = inject(AppointmentsService);
+  private modalService = inject(ModalService);
+  private validationService = inject(CustomValidatorService);
 
-  constructor(private userService: UserService, private scheduleService: ScheduleService, private appointmentsService: AppointmentsService) { }
+  // --- SIGNALS DE ESTADO ---
+  public specialists = signal<IUserProfile[]>([]);
+  public patients = signal<IUserProfile[]>([]);
+  public availableDays = signal<Date[]>([]);
+  public availableTimeSlots = signal<string[]>([]);
+  public isLoading = signal<boolean>(false);
+  public isPatientDropdownOpen = signal<boolean>(false);
 
-  async ngOnInit() {
-    this.isPatientLogged = this.userLogged?.roleName === Role.PACIENTE;
-    this.initForm();
-    await this.loadInitialData();
+  // Signal para controlar si el especialista tiene o no agenda
+  public hasSchedule = signal<boolean>(true);
+
+  // Listado de especialidades
+  public specialtiesList = RAW_SPECIALTIES;
+
+  // Obtengo el usuario directamente del valor síncrono del servicio
+  public currentUser = signal<IUserProfile | null>(this.userService.getCurrentUserValue());
+
+  // Uso el rol para la lógica de la interfaz
+  public isPatientLogged = computed(() => this.currentUser()?.roleName === Role.PACIENTE);
+
+  // Formulario
+  public appointmentForm: FormGroup = this.formBuilder.group({
+    patientId: new FormControl<string | null>(null, [Validators.required]),
+    specialty: new FormControl<string>({ value: '', disabled: true }, [Validators.required]),
+    specialistId: new FormControl<string | null>({ value: null, disabled: true }, [Validators.required]),
+    appointmentDate: new FormControl<Date | null>({ value: null, disabled: true }, [Validators.required]),
+    appointmentTime: new FormControl<string>({ value: '', disabled: true }, [Validators.required]),
+  });
+
+  // Signal que observa los cambios del formulario
+  private specialtyValue = toSignal(this.appointmentForm.get('specialty')!.valueChanges, {
+    initialValue: ''
+  });
+
+  async ngOnInit(): Promise<void> {
+    this.isLoading.set(true);
+
+    try {
+      const user = this.userService.getCurrentUserValue();
+      this.currentUser.set(user);
+
+      const [patientsList, specialistsList] = await Promise.all([
+        this.userService.getAllPatientUsers(),
+        this.userService.getAllSpecialistUsers()
+      ]);
+
+      this.patients.set(patientsList);
+      this.specialists.set(specialistsList);
+
+      if (user?.roleName === Role.PACIENTE) {
+        // Aseguro que se habiliten los campos
+        this.selectPatient(user.id);
+      }
+    }
+    catch (error) {
+      console.error('[NewAppointment] error: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrio un error al obtener la información. Por favor, recargue la página e intente nuevamente.',
+        showConfirmButton: true
+      });
+    }
+    finally {
+      this.isLoading.set(false);
+    }
   }
 
-  private initForm() {
-    this.appointmentForm = new FormGroup({
-      patientId: new FormControl(this.isPatientLogged ? this.userLogged?.id : null, [Validators.required]),
-      specialistId: new FormControl({ value: null, disabled: !this.isPatientLogged && !this.userLogged }, [Validators.required]),
-      specialty: new FormControl({ value: '', disabled: true }, [Validators.required]),
-      appointmentDate: new FormControl({ value: null, disabled: true }, [Validators.required]),
-      appointmentTime: new FormControl({ value: '', disabled: true }, [Validators.required]),
+  // --- LÓGICA DE SELECCIÓN ---
+
+  /**
+   * Seleccion de paciente y habilitacion / bloque del formulario
+   * @param patientId Id del paciente seleccionado
+   */
+  public async selectPatient(patientId: string | null): Promise<void> {
+    this.formData['patientId'].setValue(patientId);
+    this.isPatientDropdownOpen.set(false);
+
+    // Reset cascada
+    this.resetFields(['specialty', 'specialistId', 'appointmentDate', 'appointmentTime']);
+
+    // Habilito especialidad
+    this.formData['specialty'].enable();
+
+    // Fuerzo la actualización de la vista y validaciones
+    this.appointmentForm.updateValueAndValidity();
+  }
+
+  /**
+   * Resetea los campos del formulario 'especialista', 'fecha' y 'hora'
+   */
+  public onSpecialtyChange(): void {
+    // 1. Limpio campos dependientes
+    this.resetFields(['specialistId', 'appointmentDate', 'appointmentTime']);
+
+    // 2. Habilito especialista
+    this.formData['specialistId'].enable();
+
+    // 3. Fuerzo a que el control emita el valor nulo para que el Signal 'specialtyValue' 
+    // se mantenga sincronizado si fuera necesario, aunque el cambio de select ya lo hace.
+    this.appointmentForm.updateValueAndValidity();
+  }
+
+  /**
+   * Limpia el formulario y carga la agenda del especialista seleccionado
+   * @param specialistId Id del especialista seleccionado
+   */
+  public async onSpecialistChange(specialistId: string): Promise<void> {
+    this.formData['specialistId'].setValue(specialistId);
+    this.resetFields(['appointmentDate', 'appointmentTime']);
+
+    // Reset por defecto
+    this.hasSchedule.set(true);
+
+    // Cargo el spinner
+    this.isLoading.set(true);
+
+    try {
+      // Verifico si tiene agenda antes de habilitar el calendario
+      const schedule = await this.medicalScheduleService.getMedicalSchedule(specialistId);
+
+      if (!schedule || schedule.length === 0) {
+        this.hasSchedule.set(false);
+        this.formData['appointmentDate'].disable();
+      }
+      else {
+        this.hasSchedule.set(true);
+        this.formData['appointmentDate'].enable();
+        this.generateAvailableDays();
+      }
+    }
+    finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  /**
+   * Limpia el formulario y carga la informacion de los dias y horarios disponibles del especialista seleccionado
+   */
+  public async onDateChange(): Promise<void> {
+    this.resetFields(['appointmentTime']);
+    const dateValue = this.formData['appointmentDate'].value;
+    const specialistId = this.formData['specialistId'].value;
+
+    if (dateValue && specialistId) {
+      this.isLoading.set(true);
+
+      try {
+        const dateString = this.validationService.getDateToLocale(dateValue);
+        const slots = await this.medicalScheduleService.getAvailableSpecialistTimes(specialistId, dateString);
+        this.availableTimeSlots.set(slots);
+        this.formData['appointmentTime'].enable();
+      }
+      finally {
+        this.isLoading.set(false);
+      }
+    }
+  }
+
+  // --- MÉTODOS AUXILIARES ---
+
+  /**
+   * Limpio los campos del formulario
+   * @param fields Array con los campos del formulario a limpiar
+   */
+  private resetFields(fields: string[]) {
+    fields.forEach(f => {
+      const control = this.appointmentForm.get(f);
+      if (control) {
+        // Usamos emitEvent: true para asegurar que cualquier suscriptor (o toSignal) se entere
+        control.setValue(null, { emitEvent: true });
+        control.markAsPristine();
+        control.markAsUntouched();
+        control.disable();
+      }
     });
 
-    // Suscripciones a cambios para limpiar pasos siguientes
-    this.appointmentForm.get('specialistId')?.valueChanges.subscribe(id => this.onSpecialistChange(id));
-    this.appointmentForm.get('specialty')?.valueChanges.subscribe(() => this.onSpecialtyChange());
-    this.appointmentForm.get('appointmentDate')?.valueChanges.subscribe(date => this.onDateChange(date));
-  }
-
-  private async loadInitialData() {
-    this.isLoading = true;
-    
-    if (!this.isPatientLogged) {
-      this.patientList = await this.userService.getUsersByRole(Role.PACIENTE);
+    // Limpieza de estados visuales según el campo reseteado
+    if (fields.includes('specialistId')) {
+      this.hasSchedule.set(true);
     }
-
-    this.specialistList = await this.userService.getUsersByRole(Role.ESPECIALISTA);
-    this.isLoading = false;
+    if (fields.includes('appointmentDate')) {
+      this.availableDays.set([]);
+    }
+    if (fields.includes('appointmentTime')) {
+      this.availableTimeSlots.set([]);
+    }
   }
 
-  // --- Lógica de Filtros y Pasos ---
-
-  private async onSpecialistChange(specialistId: string) {
-    if (!specialistId) return;
-
-    this.isLoading = true;
-    // Resetear campos siguientes
-    this.appointmentForm.patchValue({ specialty: '', appointmentDate: null, appointmentTime: '' });
-    
-    const specialist = this.specialistList.find(s => s.id === specialistId);
-    this.specialistSpecialties = specialist?.specialties || [];
-    
-    // Cargar agenda base y turnos ya tomados
-    this.specialistConfig = await this.scheduleService.getSpecialistSchedules(specialistId) || [];
-    this.takenAppointments = await this.appointmentsService.getAllAppointmentsBySpecialist(specialistId);
-
-    this.appointmentForm.get('specialty')?.enable();
-    this.isLoading = false;
-  }
-
-  private onSpecialtyChange() {
-    this.appointmentForm.patchValue({ appointmentDate: null, appointmentTime: '' });
-    this.generateAvailableDays();
-    this.appointmentForm.get('appointmentDate')?.enable();
-  }
-
-  private onDateChange(date: Date) {
-    if (!date) return;
-    this.appointmentForm.patchValue({ appointmentTime: '' });
-    this.calculateTimeSlots(date);
-    this.appointmentForm.get('appointmentTime')?.enable();
-  }
-
-  // --- Generación de Disponibilidad ---
-
-  private generateAvailableDays() {
+  /**
+   * Genera los dias y horarios disponibles
+   */
+  private generateAvailableDays(): void {
     const days: Date[] = [];
     const today = new Date();
 
-    for (let i = 0; i < 15; i++) {
-      const d = new Date();
-      d.setDate(today.getDate() + i);
-      d.setHours(0, 0, 0, 0);
+    for (let i = 0; i < this.SCHEDULE_DATE_LIMIT; i++) {
+      const date = new Date();
+      date.setDate(today.getDate() + i);
 
-      // El especialista trabaja este día de la semana? (0-6)
-      const config = this.specialistConfig.find(s => s.dayOfWeek === d.getDay());
-      if (config && config.slots.length > 0) {
-        days.push(d);
+      // Excluyo domingos
+      if (date.getDay() !== 0) {
+        days.push(date);
       }
     }
-    this.availableDays = days;
+
+    this.availableDays.set(days);
   }
 
-  private calculateTimeSlots(selectedDate: Date) {
-    const config = this.specialistConfig.find(s => s.dayOfWeek === selectedDate.getDay());
-    if (!config) return;
+  /**
+   * Filtra especialistas según la especialidad seleccionada en el form
+   */
+  public filteredSpecialists = computed(() => {
+    const allSpecialists = this.specialists();
+    const selectedSpecialty = this.specialtyValue(); // La dependencia reactiva ahora es clara
 
-    this.availableTimeSlots = config.slots.map(slotTime => {
-      // ¿Está este slot ocupado en esta fecha específica?
-      const isTaken = this.takenAppointments.some(app => {
-        const appDate = new Date(app.date);
-        appDate.setHours(0, 0, 0, 0);
-        return appDate.getTime() === selectedDate.getTime() && app.time === slotTime && app.statusId !== AppointmentStatus.CANCELADO;
-      });
+    if (!selectedSpecialty) {
+      return [];
+    }
 
-      return {
-        time: slotTime,
-        isDisabled: isTaken
-      };
-    });
+    return allSpecialists.filter(specialist =>
+      specialist.medicalSpecialty?.includes(selectedSpecialty)
+    );
+  });
+
+  /**
+   * Getter para obtener los datos del formulario
+   */
+  get formData() {
+    return this.appointmentForm.controls;
   }
 
-  // --- Helpers para el HTML ---
-
-  get formData() { return this.appointmentForm.controls; }
-
-  public selectPatient(id: string | null) {
-    this.appointmentForm.get('patientId')?.setValue(id);
-    this.isPatientDropdownOpen = false;
-    if (id) this.appointmentForm.get('specialistId')?.enable();
-    else this.appointmentForm.get('specialistId')?.disable();
-  }
-
-  public togglePatientDropdown(event: Event) {
+  /**
+   * Actualiza el dropdown de pacientes
+   * @param event Evento emitido
+   */
+  public togglePatientDropdown(event: Event): void {
     event.stopPropagation();
-    this.isPatientDropdownOpen = !this.isPatientDropdownOpen;
+    this.isPatientDropdownOpen.update(v => !v);
   }
 
-  public getDayName(dayIndex: number): string {
-    return ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'][dayIndex];
-  }
+  // --- SUBMIT ---
 
-  public isDayAvailable(date: Date): boolean {
-    return true; // La lógica ya filtra en availableDays
-  }
-
-  public getSpecialistImageUrl(specialist: IUserProfile): string {
-    return specialist.profileImage || 'assets/default-avatar.png';
-  }
-
-  public getSpecialtyImageUrl(specialty: string): string {
-    return `assets/specialties/${specialty.toLowerCase()}.png`;
-  }
-
-  // --- Confirmación Final ---
-
-  public async newAppointment() {
+  /**
+   * Envia la información del nuevo turno a Supabase
+   */
+  public async newAppointment(): Promise<void> {
     if (this.appointmentForm.invalid) return;
 
-    this.isLoading = true;
+    this.isLoading.set(true);
+
     try {
-      const data = this.appointmentForm.value;
-      // Aquí llamas a tu AppointmentsService.create(...)
-      await this.appointmentsService.createAppointment({
-        ...data,
-        statusId: AppointmentStatus.PENDIENTE,
-        createdAt: new Date()
+      const dateValue = this.formData['appointmentDate'].value;
+
+      const appointmentData: any = {
+        patientId: this.formData['patientId'].value,
+        specialistId: this.formData['specialistId'].value,
+        specialty: this.formData['specialty'].value,
+        appointmentDate: this.validationService.getDateToLocale(dateValue),
+        appointmentTime: this.formData['appointmentTime'].value,
+        appointmentStatusId: AppointmentStatus.PENDIENTE,
+        hasPatientReview: false,
+        createdBy: this.currentUser()?.id
+      };
+
+      await this.appointmentsService.newAppointment(appointmentData);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Turno registrado éxitosamente.',
+        showConfirmButton: true
       });
-      
+
       this.appointmentConfirmed.emit();
       this.close.emit();
-    } catch (error) {
-      console.error(error);
-    } finally {
-      this.isLoading = false;
+    }
+    catch (error) {
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrio un error al intentar agendar el turno. Por favor, recargue la página e intente nuevamente.',
+        showConfirmButton: true
+      });
+    }
+    finally {
+      this.isLoading.set(false);
     }
   }
 }

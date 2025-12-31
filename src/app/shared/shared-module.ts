@@ -8,10 +8,12 @@ import { Spinner } from './components/spinner/spinner';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NewUser } from './components/modals/new-user/new-user';
 import { AppointmentReason } from './components/modals/appointment-reason/appointment-reason';
+import { NewAppointment } from './components/modals/new-appointment/new-appointment';
 
 
 @NgModule({
   declarations: [
+    NewAppointment,
     AppointmentReason,
     NewUser,
     PageNotFound,
@@ -25,6 +27,7 @@ import { AppointmentReason } from './components/modals/appointment-reason/appoin
     RouterLink
   ],
   exports: [
+    NewAppointment,
     AppointmentReason,
     NewUser,
     PageNotFound,

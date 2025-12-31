@@ -2,7 +2,7 @@ import { Role } from '../../enums/role/role';
 
 export interface IUserProfile {
     // === Clave principal y de Relación con auth.users ===
-    id: string; 
+    id: string;
 
     // === Campos Básicos ===
     name: string;
@@ -18,13 +18,13 @@ export interface IUserProfile {
     
     // === Campo de Rol (FK a la tabla 'roles') ===
     roleId: number;
-    roleName?: Role; 
+    roleName?: Role;
 
     // === Campos Condicionales ===
     medicalCoverage?: string | null;
     medicalSpecialty?: string[] | null;
-    specialtyApprovedByAdmin?: boolean | null;
+    specialistApprovedByAdmin?: boolean | null;
     
     // === Campos de sistema de la DB ===
-    createdAt?: Date; 
+    createdAt?: Date;
 }

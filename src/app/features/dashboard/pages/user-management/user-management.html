@@ -10,10 +10,10 @@
             <!-- Botones de exportacion de datos -->
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-success fw-semibold shadow-sm" (click)="exportUsersToExcel()">
-                    <i class="bi bi-file-earmark-excel-fill me-2"></i> Exportar
+                    <i class="bi bi-file-earmark-excel-fill me-2"></i> Exportar Usuarios
                 </button>
 
-                <button type="button" class="btn btn-danger fw-semibold shadow-sm" (click)="toggleNewUserModal()">
+                <button type="button" class="btn btn-outline-danger fw-semibold shadow-sm" (click)="toggleNewUserModal()">
                     <i class="bi bi-person-plus-fill me-2"></i> Nuevo Usuario
                 </button>
             </div>
@@ -72,6 +72,13 @@
                                     <button class="btn btn-light border btn-sm fw-bold text-secondary"
                                         (click)="viewPatientClinicalHistory(user.id)">
                                         <i class="bi bi-file-medical-fill me-2"></i> Historia Clínica
+                                    </button>
+                                }
+                                @if (user.roleName === 'especialista' && !user.specialistApprovedByAdmin) {
+                                    <button type="button" class="btn btn-sm btn-outline-success fw-bold"
+                                            (click)="approveSpecialist(user.id)" 
+                                            [disabled]="isLoading">
+                                        <i class="bi bi-check-all me-1"></i> APROBAR ESPECIALISTA
                                     </button>
                                 }
                                 @if (user.roleName !== Role.ADMINISTRADOR) {

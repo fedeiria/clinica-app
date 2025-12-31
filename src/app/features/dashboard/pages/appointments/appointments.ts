@@ -64,7 +64,7 @@ export class Appointments {
   /**
    * Obtiene los turnos asignados al usuario logueado según su Rol
    */
-  private async getMyAppointments(): Promise<void> {
+  public async getMyAppointments(): Promise<void> {
     // 1. Obtengo el perfil completo del usuario
     this.userLogged = this.userService.getCurrentUserValue();
 

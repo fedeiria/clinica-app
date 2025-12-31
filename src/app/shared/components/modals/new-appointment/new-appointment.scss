@@ -1,0 +1,84 @@
+// Variables para facilitar cambios de estilo
+$primary-color: #0d6efd;   // Azul de Bootstrap para citas
+$danger-color: #dc3545;    // Rojo para elementos de alerta/scroll
+$bg-hover: #f8f9fa;
+$disabled-bg: #e9ecef;
+$disabled-color: #6c757d;
+$transition-base: all 0.2s ease-in-out;
+
+/* Botones de selección de Especialista/Turno */
+button.d-flex.flex-column {
+    transition: $transition-base;
+    outline: none;
+    border: 1px solid transparent; // Previene saltos de layout al añadir borde
+    
+    &:hover:not(:disabled) {
+        background-color: $bg-hover !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    &:active {
+        transform: translateY(0);
+    }
+
+    /* Estilo cuando el botón está deshabilitado */
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        filter: grayscale(0.5);
+    }
+}
+
+/* Resaltado de selección activa (Border Primary) */
+.border-primary {
+    border-width: 2px !important;
+    box-shadow: 0 0 0 0.25rem rgba($primary-color, 0.2);
+}
+
+/* Campos de formulario deshabilitados (Estado controlado por Angular) */
+.form-control, .form-select {
+    &:disabled {
+        background-color: $disabled-bg;
+        color: $disabled-color;
+        cursor: not-allowed;
+        border-color: darken($disabled-bg, 5%);
+    }
+}
+
+/* Indicadores de pasos */
+.text-primary.fw-bold {
+    margin-top: 1.5rem;
+    letter-spacing: 0.3px;
+    display: inline-block;
+}
+
+/* Scrollbar Personalizado del Modal */
+.modal-body {
+    scrollbar-width: thin;
+    scrollbar-color: $danger-color transparent;
+
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: rgba($danger-color, 0.8);
+        border-radius: 10px;
+        
+        &:hover {
+            background-color: $danger-color;
+        }
+    }
+}
+
+/* Imágenes de perfil de especialistas/pacientes */
+img.rounded-circle {
+    object-fit: cover;
+    background-color: #f0f0f0;
+    border: 1px solid #eee;
+}

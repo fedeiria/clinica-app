@@ -7,7 +7,7 @@ import { AbstractControl, FormControl, FormGroup, NonNullableFormBuilder, Valida
 import { Role } from '../../../../shared/models/enums/role/role';
 import { IPatientRegisterData } from '../../../../shared/models/interfaces/register/ipatient-register-data';
 import { AuthService } from '../../../../core/services/auth/auth-service';
-import { CustomValidators } from '../../../../core/services/validators/custom-validators';
+import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { OTHER_COVERAGE_KEY } from '../../../../shared/models/constants/special-keys';
 import { IDropdownSelectOption } from '../../../../shared/models/interfaces/dropdown-select/idropdown-select-option';
@@ -43,7 +43,7 @@ export class Register {
   // Propiedad para trackear validaciones
   public registerForm!: FormGroup;
 
-  constructor(private authService: AuthService, private customValidatorsService: CustomValidators, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
+  constructor(private authService: AuthService, private customValidatorService: CustomValidatorService, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
 
   ngOnInit(): void {
     this.initForm();
@@ -77,7 +77,7 @@ export class Register {
         updateOn: 'change'
       }),
       email: this.formBuilder.control('', {
-        validators: [Validators.required, Validators.pattern(this.customValidatorsService.EMAIL_REGEX)],
+        validators: [Validators.required, Validators.pattern(this.customValidatorService.EMAIL_REGEX)],
         updateOn: 'blur'
       }),
       password: this.formBuilder.control('', {
@@ -103,7 +103,7 @@ export class Register {
       })
     },
       {
-        validators: this.customValidatorsService.confirmPassword()
+        validators: this.customValidatorService.confirmPassword()
       }
     );
   }
