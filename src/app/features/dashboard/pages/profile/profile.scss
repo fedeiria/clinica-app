@@ -1,93 +1,85 @@
+/* Variables de colores para manejar globalmente */
+$primary-danger: #dc3545;
+$bg-body: #f4f7f6;
+$text-muted: #8492a6;
+
 .profile-wrapper {
-    max-width: 100%;
-    overflow-x: hidden;
+    background-color: $bg-body;
+    min-height: 100vh;
 }
 
-.profile-expanded-card {
-    border-radius: 20px;
-    margin-bottom: 2rem;
-    overflow: hidden; // Asegura que los bordes redondeados corten el contenido interno
+.container {
+    max-width: 1140px; // Tamaño estándar "Large" de Bootstrap para que se vea amplio
 }
 
-.profile-image-container-expanded {
+/* Imagen de perfil con efecto moderno */
+.profile-image-wrapper {
     position: relative;
-    width: 160px;
-    height: 160px;
+    width: 150px;
+    height: 150px;
 
-    .profile-main-image {
+    .profile-img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        background-color: white;
+        border: 5px solid white;
     }
 
-    .change-photo-btn {
+    .btn-floating {
         position: absolute;
         bottom: 5px;
         right: 5px;
         border-radius: 50%;
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
+        padding: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.2s;
-
-        &:hover {
-            transform: scale(1.1);
-        }
+        border: 2px solid white;
     }
 }
 
-// Títulos y alineación
-.text-primary {
-    color: #dc3545 !important;
-    
-    i {
-        font-size: 1.25rem;
-    }
-}
-
-label {
-    margin-bottom: 2px;
-    letter-spacing: 0.5px;
+/* Estilos de etiquetas y valores */
+.info-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: $text-muted;
     text-transform: uppercase;
-    font-size: 0.7rem;
-    color: #6c757d;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
 }
 
-// Estilo personalizado para el botón Editar
-.btn-edit-profile {
-    color: #0d6efd;
-    border: 2px solid #0d6efd;
-    background: transparent;
-    border-radius: 10px;
-    transition: all 0.3s ease;
+/* Valores de información */
+.info-value {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: #2d3748;
+    margin-bottom: 0;
+}
 
+/* Cajas de iconos para Pacientes */
+.icon-box {
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Badges con estilo */
+.badge.uppercase {
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.75rem;
+}
+
+/* Animaciones suaves */
+.card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
     &:hover {
-        background-color: #0d6efd;
-        color: white;
-        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
-    }
-}
-
-// Badges de información adicional
-.badge {
-    font-size: 0.9rem;
-}
-
-// Manejo de bordes responsivos
-.border-end {
-    @media (max-width: 991px) {
-        border-right: none !important;
-        border-bottom: 1px solid #dee2e6;
-    }
-}
-
-// Ajuste fino de padding para la columna de datos
-.col-lg-8 {
-    @media (min-width: 992px) {
-        padding-left: 3.5rem !important;
-        padding-right: 3.5rem !important;
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
     }
 }

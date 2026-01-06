@@ -48,7 +48,7 @@ export class MedicalScheduleService {
       }
     }
     catch (error) {
-      console.error('[getMedicalSchedule] Error al obtener horarios del especialista en Supabase: ', error);
+      console.error('[MedicalScheduleService] Error al obtener horarios del especialista en Supabase: ', error);
       return null;
     }
   }
@@ -60,7 +60,7 @@ export class MedicalScheduleService {
    * @returns Array de string con los horarios disponibles del especialista
    */
   public async getAvailableSpecialistTimes(specialistId: string, dateString: string): Promise<string[]> {
-    // 1. Validaciones básicas de fecha (Evitamos el problema de zona horaria)
+    // 1. Validaciones básicas de fecha (Evito el problema de zona horaria)
     const [year, month, day] = dateString.split('-').map(Number);
     const date = new Date(year, month - 1, day); // Fecha local exacta
     const today = new Date();
@@ -103,7 +103,7 @@ export class MedicalScheduleService {
         });
     }
     catch (error) {
-      console.error('[AppointmentService] Error: ', error);
+      console.error('[MedicalScheduleService] Error: ', error);
       throw new Error('No se pudieron obtener los horarios disponibles.');
     }
   }
@@ -121,7 +121,7 @@ export class MedicalScheduleService {
       const schedulesToDelete = schedules.filter(d => !(d as any).isActive && (d as any).scheduleId);
 
       for (const day of schedulesToDelete) {
-        console.log(`[ScheduleService] Eliminando horario ID: ${day.scheduleId}`);
+        console.log(`[MedicalScheduleService] Eliminando horario ID: ${day.scheduleId}`);
 
         const { error } = await this.supabaseService.client
           .from(this.MEDICAL_SCHEDULE)

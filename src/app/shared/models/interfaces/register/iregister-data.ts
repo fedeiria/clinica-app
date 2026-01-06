@@ -12,7 +12,7 @@ export interface IRegisterData {
     dateOfBirth: string;
     genre: string;
 
-    // Dato Clave para el UserService
+    // Dato de Rol
     roleName: Role;
 
     // Archivos

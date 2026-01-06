@@ -9,12 +9,14 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NewUser } from './components/modals/new-user/new-user';
 import { AppointmentReason } from './components/modals/appointment-reason/appointment-reason';
 import { NewAppointment } from './components/modals/new-appointment/new-appointment';
+import { MedicalWorksSchedule } from './components/modals/medical-works-schedule/medical-works-schedule';
 
 
 @NgModule({
   declarations: [
     NewAppointment,
     AppointmentReason,
+    MedicalWorksSchedule,
     NewUser,
     PageNotFound,
     Spinner
@@ -29,6 +31,7 @@ import { NewAppointment } from './components/modals/new-appointment/new-appointm
   exports: [
     NewAppointment,
     AppointmentReason,
+    MedicalWorksSchedule,
     NewUser,
     PageNotFound,
     Spinner

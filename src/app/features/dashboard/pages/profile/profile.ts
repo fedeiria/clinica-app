@@ -15,8 +15,16 @@ import { ModalService } from '../../../../core/services/modals/modal-service';
 })
 export class Profile implements OnInit {
 
+  // Enum Role para usar en la plantilla
   public readonly Role = Role;
+
+  // Controla la visibilidad del modal de horarios de trabajo
+  public showWorkSchedulesModal = false;
+
+  // Indica si se está actualizando la foto de perfil
   public isUpdatingPhoto = false;
+
+  // Observable del perfil de usuario
   public user$: Observable<IUserProfile | null> | undefined;
 
   public metrics: any[] = [];

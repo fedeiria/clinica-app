@@ -73,7 +73,7 @@ export class UserService {
       }
       else if (registerData.roleName === Role.ESPECIALISTA) {
         profileToInsert.medical_specialty = (registerData as ISpecialistRegisterData).medicalSpecialty;
-        profileToInsert.specialty_approved_by_admin = false;
+        profileToInsert.specialist_approved_by_admin = false;
       }
 
       // Inserción en la base de datos
@@ -85,7 +85,7 @@ export class UserService {
 
     }
     catch (error) {
-      console.error(`Error en createUserProfile para UID ${uid}: `, error);
+      console.error(`[UserService] Error en createUserProfile para UID ${uid}: `, error);
       throw error;
     }
   }

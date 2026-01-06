@@ -11,5 +11,5 @@ export interface IDatabaseUserInsert {
     profile_image: string | null;
     medical_coverage?: string | null;
     medical_specialty?: string[] | null;
-    specialty_approved_by_admin?: boolean;
+    specialist_approved_by_admin?: boolean;
 }
