@@ -1,5 +1,3 @@
-import { IDynamicData } from "../dynamic-data/idynamic-data";
-
 export interface IClinicalHistoryData {
     id?: string;               // UUID de la historia clínica en Supabase
     appointmentId: string;     // Relación con el turno
@@ -21,10 +19,6 @@ export interface IClinicalHistoryData {
     temperature: number;
     bloodPressure: string;
     observations?: string;
-    
-    // Datos Dinámicos (Array de objetos clave-valor)
-    // En Supabase esto se guarda como una columna tipo JSONB
-    dynamicData: IDynamicData[];
     
     // Auditoría y Estados
     isConfirmed: boolean;

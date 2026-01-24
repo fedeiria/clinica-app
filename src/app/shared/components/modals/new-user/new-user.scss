@@ -72,22 +72,26 @@ $transition-base: all 0.2s ease-in-out;
     }
 }
 
-/* Estructura del Modal */
 .modal-overlay {
     position: fixed;
-    inset: 0; // Atajo moderno para top, left, width, height
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     background: rgba(0, 0, 0, 0.5);
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1050;
+    z-index: 2000; // Valor alto para estar por encima de la barra lateral
     backdrop-filter: blur(4px);
+    overflow: hidden; // Evita que el overlay genere scroll externo
 }
 
 .modal-content {
     background: white;
     width: 95%;
     max-width: 600px;
+    max-height: 90vh; // No permite que el modal sea más alto que la pantalla
     border: none;
     border-radius: 0.75rem;
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.2);
@@ -97,22 +101,18 @@ $transition-base: all 0.2s ease-in-out;
 }
 
 .modal-body {
-    max-height: 65vh;
-    overflow-y: auto;
+    flex: 1; // Toma el espacio disponible
+    overflow-y: auto; // Único scroll permitido dentro del modal
     padding: 1.5rem;
     
     /* Custom Scrollbar */
     scrollbar-width: thin;
-    scrollbar-color: $primary-color $bg-light;
+    scrollbar-color: #dc3545 #f8f9fa;
 
-    &::-webkit-scrollbar {
-        width: 6px;
-    }
-    &::-webkit-scrollbar-track {
-        background: $bg-light;
-    }
+    &::-webkit-scrollbar { width: 6px; }
+    &::-webkit-scrollbar-track { background: #f8f9fa; }
     &::-webkit-scrollbar-thumb {
-        background-color: $primary-color;
+        background-color: #dc3545;
         border-radius: 10px;
     }
 }

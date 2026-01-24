@@ -1,5 +1,7 @@
 import { Component, EventEmitter, OnInit, Output, signal, computed, inject } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+
 import { Role } from '../../../models/enums/role/role';
 import { IUserProfile } from '../../../models/interfaces/user/iuser-profile';
 import { UserService } from '../../../../core/services/user/user-service';
@@ -9,7 +11,8 @@ import { ModalService } from '../../../../core/services/modals/modal-service';
 import { AppointmentStatus } from '../../../models/enums/appointment/appointment-status';
 import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { RAW_SPECIALTIES } from '../../../models/constants/medical-specialties';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { IMedicalSchedule } from '../../../models/interfaces/medical-schedule/imedical-schedule';
+import { IAppointmentData } from '../../../models/interfaces/appointment/iappointment-data';
 
 @Component({
   selector: 'app-new-appointment',
@@ -27,15 +30,13 @@ export class NewAppointment implements OnInit {
   // Limite máximo para el calculo de los turnos a generar
   public SCHEDULE_DATE_LIMIT: number = 30;
 
-  // Inyección de servicios (estilo moderno)
+  // Inyección de dependencias
   private formBuilder = inject(NonNullableFormBuilder);
   private userService = inject(UserService);
-  private medicalScheduleService = inject(MedicalScheduleService);
-  private appointmentsService = inject(AppointmentsService);
-  private modalService = inject(ModalService);
-  private validationService = inject(CustomValidatorService);
 
-  // --- SIGNALS DE ESTADO ---
+  constructor(private appointmentsService: AppointmentsService, private customValidatorService: CustomValidatorService, private medicalScheduleService: MedicalScheduleService, private modalService: ModalService) { }
+
+  // --- SIGNALS DE ESTADO --- //
   public specialists = signal<IUserProfile[]>([]);
   public patients = signal<IUserProfile[]>([]);
   public availableDays = signal<Date[]>([]);
@@ -103,7 +104,7 @@ export class NewAppointment implements OnInit {
     }
   }
 
-  // --- LÓGICA DE SELECCIÓN ---
+  // --- LÓGICA DE SELECCIÓN --- //
 
   /**
    * Seleccion de paciente y habilitacion / bloque del formulario
@@ -146,24 +147,22 @@ export class NewAppointment implements OnInit {
     this.formData['specialistId'].setValue(specialistId);
     this.resetFields(['appointmentDate', 'appointmentTime']);
 
-    // Reset por defecto
     this.hasSchedule.set(true);
-
-    // Cargo el spinner
     this.isLoading.set(true);
 
     try {
-      // Verifico si tiene agenda antes de habilitar el calendario
-      const schedule = await this.medicalScheduleService.getMedicalSchedule(specialistId);
+      const schedules = await this.medicalScheduleService.getMedicalSchedule(specialistId);
 
-      if (!schedule || schedule.length === 0) {
+      if (!schedules || schedules.length === 0) {
         this.hasSchedule.set(false);
         this.formData['appointmentDate'].disable();
       }
       else {
         this.hasSchedule.set(true);
         this.formData['appointmentDate'].enable();
-        this.generateAvailableDays();
+
+        // Pasamos el array completo de configuraciones
+        this.generateAvailableDays(schedules);
       }
     }
     finally {
@@ -172,8 +171,8 @@ export class NewAppointment implements OnInit {
   }
 
   /**
-   * Limpia el formulario y carga la informacion de los dias y horarios disponibles del especialista seleccionado
-   */
+  * Al seleccionar una fecha, recupera los horarios filtrando los ya ocupados
+  */
   public async onDateChange(): Promise<void> {
     this.resetFields(['appointmentTime']);
     const dateValue = this.formData['appointmentDate'].value;
@@ -183,10 +182,51 @@ export class NewAppointment implements OnInit {
       this.isLoading.set(true);
 
       try {
-        const dateString = this.validationService.getDateToLocale(dateValue);
-        const slots = await this.medicalScheduleService.getAvailableSpecialistTimes(specialistId, dateString);
+        const dateString = this.customValidatorService.getDateToLocale(dateValue);
+
+        // 1. Obtengo los turnos libres desde la DB
+        let slots = await this.medicalScheduleService.getAvailableSpecialistTimes(specialistId, dateString);
+
+        // 2. FILTRO DE SEGURIDAD PARA EL DÍA DE HOY
+        const now = new Date();
+        
+        // Formateo la fecha de hoy a YYYY-MM-DD para comparar con dateString
+        const todayString = this.customValidatorService.getDateToLocale(now);
+
+        if (dateString === todayString) {
+          const currentHour = now.getHours();
+          const currentMinutes = now.getMinutes();
+
+          slots = slots.filter(time => {
+            const [hour, minutes] = time.split(':').map(Number);
+
+            // Solo incluyo si la hora es mayor a la actual, o si es la misma hora, si los minutos son posteriores
+            if (hour > currentHour) return true;
+            if (hour === currentHour && minutes > currentMinutes) return true;
+
+            return false;
+          });
+        }
+
+        // 3. Actualizo el Signal con los slots ya filtrados
         this.availableTimeSlots.set(slots);
-        this.formData['appointmentTime'].enable();
+
+        if (slots.length > 0) {
+          this.formData['appointmentTime'].enable();
+        }
+        else {
+          // Si el filtro dejó el array vacío (ej: son las 19hs y no quedan turnos)
+          this.formData['appointmentTime'].disable();
+        }
+      }
+      catch (error) {
+        console.error('[NewAppointment] Error al cargar horarios: ', error);
+        
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'Ocurrio un error al obtener los horarios disponibles. Por favor, recargue la página e intente nuevamente.',
+          showConfirmButton: true
+        });
       }
       finally {
         this.isLoading.set(false);
@@ -204,7 +244,7 @@ export class NewAppointment implements OnInit {
     fields.forEach(f => {
       const control = this.appointmentForm.get(f);
       if (control) {
-        // Usamos emitEvent: true para asegurar que cualquier suscriptor (o toSignal) se entere
+        // Uso emitEvent: true para asegurar que cualquier suscriptor (o toSignal) se entere
         control.setValue(null, { emitEvent: true });
         control.markAsPristine();
         control.markAsUntouched();
@@ -225,18 +265,25 @@ export class NewAppointment implements OnInit {
   }
 
   /**
-   * Genera los dias y horarios disponibles
+   * Genera los días disponibles basándose en la configuración del especialista
+   * @param schedules Array de configuraciones diarias del especialista
    */
-  private generateAvailableDays(): void {
+  private generateAvailableDays(schedules: IMedicalSchedule[]): void {
     const days: Date[] = [];
     const today = new Date();
+
+    // Extraigo los dayOfWeek (0-6) de los objetos de la agenda
+    const allowedDays = schedules.map(s => s.dayOfWeek);
 
     for (let i = 0; i < this.SCHEDULE_DATE_LIMIT; i++) {
       const date = new Date();
       date.setDate(today.getDate() + i);
+      date.setHours(0, 0, 0, 0);
 
-      // Excluyo domingos
-      if (date.getDay() !== 0) {
+      const dayOfWeek = date.getDay();
+
+      // Verifico si el día de la semana está en la lista permitida
+      if (allowedDays.includes(dayOfWeek)) {
         days.push(date);
       }
     }
@@ -276,28 +323,41 @@ export class NewAppointment implements OnInit {
     this.isPatientDropdownOpen.update(v => !v);
   }
 
-  // --- SUBMIT ---
-
+  // --- SUBMIT --- //
   /**
    * Envia la información del nuevo turno a Supabase
    */
   public async newAppointment(): Promise<void> {
-    if (this.appointmentForm.invalid) return;
+    const rawValues = this.appointmentForm.getRawValue();
+    const { patientId, specialistId, specialty, appointmentDate, appointmentTime } = rawValues;
+
+    // Valido los campos requeridos por Supabase para asegurar que no sean undefined
+    if (!patientId || !specialistId || !specialty || !appointmentDate || !appointmentTime) {
+      this.isLoading.set(false);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Por favor complete todos los campos requeridos.',
+        showConfirmButton: true
+      });
+
+      return;
+    }
 
     this.isLoading.set(true);
 
     try {
       const dateValue = this.formData['appointmentDate'].value;
 
-      const appointmentData: any = {
-        patientId: this.formData['patientId'].value,
-        specialistId: this.formData['specialistId'].value,
-        specialty: this.formData['specialty'].value,
-        appointmentDate: this.validationService.getDateToLocale(dateValue),
-        appointmentTime: this.formData['appointmentTime'].value,
+      const appointmentData: IAppointmentData = {
+        patientId,
+        specialistId,
+        specialty,
+        appointmentDate: this.customValidatorService.getDateToLocale(dateValue),
+        appointmentTime,
         appointmentStatusId: AppointmentStatus.PENDIENTE,
         hasPatientReview: false,
-        createdBy: this.currentUser()?.id
+        createdBy: this.currentUser()?.id || '',
       };
 
       await this.appointmentsService.newAppointment(appointmentData);

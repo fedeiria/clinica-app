@@ -16,10 +16,10 @@ import { DAYS, TIME_SLOT_INTERVAL_MINUTES } from '../../../models/constants/clin
 })
 export class MedicalWorksSchedule {
 
-  // indica si el modal está en estado de carga
+  // Indica si el modal está en estado de carga
   public isLoading: boolean = false;
 
-  // recibe el especialista cuyo horario se va a editar
+  // Recibe el especialista cuyo horario se va a editar
   @Input({ required: true }) public specialistUser!: IUserProfile;
 
   // Recibe los horarios actuales del especialista
@@ -53,48 +53,36 @@ export class MedicalWorksSchedule {
    * Alterna entre la vista de formulario y la vista de tabla.
    */
   public toggleView(): void {
-    // Si voy a mostrar la tabla entonces genero los datos antes de cambiar el estado
-    if (!this.showScheduleTable) {
+    this.showScheduleTable = !this.showScheduleTable;
+    
+    if (this.showScheduleTable) {
       this.generateTableData();
     }
-
-    this.showScheduleTable = !this.showScheduleTable;
   }
 
   /**
    * Genera los datos a mostrar en la tabla a partir del FormArray 'days'
    */
-  private generateTableData(): void {
-    const tableData: { dayName: string; slots: string; }[] = [];
+  public generateTableData(): void {
+    const tableData: any[] = [];
 
-    // Obtengo el valor del formulario
-    const days = this.days.value as any[];
+    this.days.controls.forEach((dayControl) => {
+      const dayGroup = dayControl as FormGroup;
+      const slotsArray = dayGroup.get('slots') as FormArray;
 
-    for (const day of days) {
-      if (day.isActive && day.slots && day.slots.length > 0) {
+      // Solo agrego a la tabla si el día tiene slots configurados
+      if (slotsArray.length > 0) {
+        // Uso getRawValue para obtener start y end de los controles
+        const slotsStrings = slotsArray.getRawValue().map(slot => 
+          `${slot.start} - ${slot.end} (${slot.duration} min)`
+        );
 
-        // Formateo los slots en una sola cadena (08:00-12:00 (30 min), 14:00-18:00 (30 min))
-        const slotsString = day.slots
-          .map((slot: { start: string; end: string; duration: number }) => {
-            if (slot.start && slot.end && slot.duration) {
-              return `${slot.start} - ${slot.end} | (${slot.duration} min)`;
-            }
-
-            // Ignoro slots incompletos
-            return '';
-          })
-          .filter((s: string) => s.length > 0)
-          .join(' | ');
-
-        // Solo agrego el dia si realmente tiene slots válidos
-        if (slotsString.length > 0) {
-          tableData.push({
-            dayName: day.dayName,
-            slots: slotsString
-          });
-        }
+        tableData.push({
+          dayName: dayGroup.get('dayName')?.value,
+          slots: slotsStrings.join(' | ')
+        });
       }
-    }
+    });
 
     this.formattedSchedulesForTable = tableData;
   }
@@ -143,7 +131,7 @@ export class MedicalWorksSchedule {
    */
   private createDayGroup(day: IDaySchedule): FormGroup {
     return this.formBuilder.group({
-      scheduleId: [day.scheduleId],
+      id: [day.scheduleId],
       dayOfWeek: [day.dayOfWeek],
       dayName: [day.dayName],
       isActive: [day.isActive],
@@ -262,7 +250,7 @@ export class MedicalWorksSchedule {
         // Actualizar las propiedades del día (ID, isActive)
         if (existing) {
           dayControl.patchValue({
-            scheduleId: existing.scheduleId,
+            id: existing.scheduleId,
             isActive: true,
           });
 
@@ -364,6 +352,7 @@ export class MedicalWorksSchedule {
 
       // Obtengo el valor crudo del formulario
       const rawValue = this.scheduleForm.get('days')?.value as IDaySchedule[];
+      console.log('Guardando horarios: ', rawValue);
 
       // Llamo al servicio para guardar los turnos
       await this.medicalScheduleService.saveMedicalSchedule(this.specialistUser.id, rawValue);

@@ -1,0 +1,111 @@
+<div class="modal d-block bg-black bg-opacity-50" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content shadow-xl border-0 rounded-1" [formGroup]="historyForm">
+            
+            <div class="modal-header bg-danger text-white rounded-0 p-4">
+                <h5 class="modal-title fw-bold d-flex align-items-center">
+                    <i class="bi bi-file-earmark-medical-fill me-2 fs-4"></i>
+                    Finalizar Consulta - Historia Clínica
+                </h5>
+                <button type="button" class="btn-close btn-close-white" (click)="closeModal()" [disabled]="isLoading"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div class="bg-light p-3 mb-4 rounded-1 border-start border-danger border-4">
+                    <p class="mb-0 text-muted small">
+                        Paciente: <span class="text-dark fw-bold">{{ appointment.patientName }} {{ appointment.patientSurname }}</span> 
+                        <span class="mx-2">|</span> 
+                        Fecha: <span class="text-dark fw-bold">{{ appointment.appointmentDate | date: 'dd/MM/yyyy' }}</span>
+                    </p>
+                </div>
+                
+                <h6 class="fw-bold text-secondary border-bottom pb-2 mb-3 text-uppercase small">1 - Datos Obligatorios</h6>
+                
+                <div class="row g-3 mb-4">
+
+                    <!-- Altura -->
+                    <div class="col-md-3">
+                        <label for="height" class="form-label small fw-bold">Altura (cm)</label>
+                        <input id="height" type="number" formControlName="height" class="form-control" placeholder="Ej: 175" min="30" max="250">
+                        @if (historyForm.get('height')?.hasError('required') && historyForm.get('height')?.touched) {
+                            <div class="text-danger small mt-1">Campo obligatorio y numérico.</div>
+                        }
+                        @if (historyForm.get('height')?.hasError('min') && historyForm.get('height')?.touched) {
+                            <div class="text-danger small mt-1">Valor minimo 30 (cm).</div>
+                        }
+                        @if (historyForm.get('height')?.hasError('max') && historyForm.get('height')?.touched) {
+                            <div class="text-danger small mt-1">Valor maximo 250 (cm).</div>
+                        }
+                    </div>
+
+                    <!-- Peso -->
+                    <div class="col-md-3">
+                        <label for="weight" class="form-label small fw-bold">Peso (kg)</label>
+                        <input id="weight" type="number" formControlName="weight" class="form-control" placeholder="Ej: 75.5" min="1" max="400">
+                        @if (historyForm.get('weight')?.hasError('required') && historyForm.get('weight')?.touched) {
+                            <div class="text-danger small mt-1">Campo obligatorio y numérico.</div>
+                        }
+                        @if (historyForm.get('weight')?.hasError('min') && historyForm.get('weight')?.touched) {
+                            <div class="text-danger small mt-1">Valor minimo 1 (kg).</div>
+                        }
+                        @if (historyForm.get('weight')?.hasError('max') && historyForm.get('weight')?.touched) {
+                            <div class="text-danger small mt-1">Valor maximo 400 (kg).</div>
+                        }
+                    </div>
+
+                    <!-- Temperatura -->
+                    <div class="col-md-3">
+                        <label for="temperature" class="form-label small fw-bold">Temp. (°C)</label>
+                        <input id="temperature" type="number" formControlName="temperature" class="form-control" placeholder="Ej: 36.5">
+                        @if (historyForm.get('temperature')?.hasError('required') && historyForm.get('temperature')?.touched) {
+                            <div class="text-danger small mt-1">Campo obligatorio y numérico.</div>
+                        }
+                        @if (historyForm.get('temperature')?.hasError('min') && historyForm.get('temperature')?.touched) {
+                            <div class="text-danger small mt-1">Valor minimo 30 (°C).</div>
+                        }
+                        @if (historyForm.get('temperature')?.hasError('max') && historyForm.get('temperature')?.touched) {
+                             <div class="text-danger small mt-1">Valor maximo 45 (°C).</div>
+                        }
+                    </div>
+
+                    <!-- Presión -->
+                    <div class="col-md-3">
+                        <label for="pressure" class="form-label small fw-bold">Presión (Ej: 120/80)</label>
+                        <input id="pressure" type="text" formControlName="bloodPressure" class="form-control" placeholder="Ej: 120/80">
+                        @if (historyForm.get('bloodPressure')?.invalid && historyForm.get('bloodPressure')?.touched) {
+                            <div class="text-danger small mt-1">Formato inválido (Ej: 120/80).</div>
+                        }
+                    </div>
+
+                <h6 class="fw-bold text-secondary border-bottom pb-2 mb-3 text-uppercase small">2 - Diagnóstico y Observaciones</h6>
+
+                <div class="form-group mb-4">
+                    <textarea id="comments" formControlName="comments" class="form-control rounded-1" rows="4" [maxlength]="MAX_COMMENTS_CHARS" [class.is-invalid]="(historyForm.get('comments')?.value?.length ?? 0) >= MAX_COMMENTS_CHARS" placeholder="Detalle el diagnóstico aquí..."></textarea>
+                    
+                    <div class="text-end small mt-1" 
+                         [ngClass]="{
+                            'text-danger fw-bold': (historyForm.get('comments')?.value?.length ?? 0) >= MAX_COMMENTS_CHARS, 
+                            'text-muted': (historyForm.get('comments')?.value?.length ?? 0) < MAX_COMMENTS_CHARS
+                         }">
+                        {{ historyForm.get('comments')?.value?.length ?? 0 }} / {{ MAX_COMMENTS_CHARS }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer d-flex justify-content-end gap-2 border-0 p-4 pt-0">
+                <button type="button" class="btn btn-light px-4 rounded-1 text-uppercase fw-bold small" (click)="closeModal()" [disabled]="isLoading">
+                    Cerrar
+                </button>
+
+                <button type="button" class="btn btn-danger px-4 rounded-1 text-uppercase fw-bold small" [disabled]="historyForm.invalid || isLoading" (click)="submitForm()">
+                    @if (isLoading) {
+                        <span class="spinner-border spinner-border-sm me-2"></span> Guardando...
+                    }
+                    @else {
+                        <i class="bi bi-check-circle-fill me-2"></i> Finalizar Turno
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,106 @@
+<div class="modal d-block bg-black bg-opacity-50" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content shadow-xl border-0 rounded-1">
+            
+            <!-- Modal Header -->
+            <div class="modal-header bg-danger text-white rounded-0 p-4">
+                <h5 class="modal-title fw-bold d-flex align-items-center">
+                    <i class="bi bi-file-earmark-medical me-2 fs-4"></i>
+                    Detalle de Consulta Médica
+                </h5>
+                <button type="button" class="btn-close btn-close-white" (click)="close.emit()"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-4 bg-light">
+                @if (isLoading()) {
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-danger" role="status"></div>
+                        <p class="mt-2 text-muted">Cargando información...</p>
+                    </div>
+                }
+                @else {
+                    @let item = history()[0];
+                    
+                    @if (item) {
+                        <div class="card border-0 shadow-sm rounded-1 mb-4">
+                            
+                            <!-- Fecha del turno -->
+                            <div class="card-header bg-white py-3 border-bottom-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-danger rounded-0 px-3 py-2">
+                                        {{ item.appointmentDate | date:'dd/MM/yyyy' }}
+                                    </span>
+                                    <small class="text-muted fw-bold text-uppercase">{{ item.specialty }}</small>
+                                </div>
+                            </div>
+
+                            <!-- Detalle de la consulta -->
+                            <div class="card-body pt-0">
+                                <h4 class="fw-bold text-dark mb-4">Dr. {{ item.specialistName }} {{ item.specialistSurname }}</h4>
+                                
+                                <div class="row g-3 text-center mb-4">
+
+                                    <!-- Altura -->
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 border rounded-1 bg-white">
+                                            <small class="text-muted d-block text-uppercase small fw-bold">Altura</small>
+                                            <span class="fs-5 fw-bold">{{ item.height }} cm</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Peso -->
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 border rounded-1 bg-white">
+                                            <small class="text-muted d-block text-uppercase small fw-bold">Peso</small>
+                                            <span class="fs-5 fw-bold">{{ item.weight }} kg</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Temperatura -->
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 border rounded-1 bg-white">
+                                            <small class="text-muted d-block text-uppercase small fw-bold">Temperatura</small>
+                                            <span class="fs-5 fw-bold">{{ item.temperature }} °C</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Presión -->
+                                    <div class="col-6 col-md-3">
+                                        <div class="p-3 border rounded-1 bg-white">
+                                            <small class="text-muted d-block text-uppercase small fw-bold">Presión</small>
+                                            <span class="fs-5 fw-bold">{{ item.bloodPressure }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Diagnóstico y Observaciones -->
+                                <div class="p-4 bg-white border-start border-4 border-danger rounded-1 shadow-sm">
+                                    <h6 class="fw-bold text-danger text-uppercase mb-3">
+                                        <i class="bi bi-chat-left-text-fill me-2"></i>Diagnóstico y Observaciones
+                                    </h6>
+                                    <p class="mb-0 text-dark lh-base fs-6 italic">
+                                        "{{ item.observations }}"
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    @else {
+                        <div class="alert alert-warning">No se encontró información del registro.</div>
+                    }
+                }
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-1 px-4 fw-bold text-uppercase small" (click)="close.emit()">
+                    Cerrar
+                </button>
+                <button type="button" class="btn btn-danger rounded-1 px-4 fw-bold text-uppercase small" (click)="downloadPDF(history()[0])">
+                    <i class="bi bi-file-pdf-fill me-2"></i> Descargar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { IAppointmentData } from '../../../shared/models/interfaces/appointment/iappointment-data';
 import { AppointmentStatus } from '../../../shared/models/enums/appointment/appointment-status';
@@ -8,10 +9,10 @@ import { AppointmentStatus } from '../../../shared/models/enums/appointment/appo
 })
 export class AppointmentsService {
 
-  // propiedad para el nombre de la tabla
+  // Propiedad para el nombre de la tabla
   private readonly APPOINTMENTS_TABLE = 'appointments';
 
-  // Definimos el select una sola vez
+  // Definicion de la query para obtener los turnos con sus relaciones
   private readonly APPOINTMENT_QUERY = `
     *,
     appointment_status(name),
@@ -61,6 +62,7 @@ export class AppointmentsService {
       console.error('[AppointmentsService] getAllAppointments: ', error);
       return [];
     }
+
     return this.mapToIAppointments(data);
   }
 
@@ -80,6 +82,7 @@ export class AppointmentsService {
       console.error('[AppointmentsService] getAllAppointmentsBySpecialist: ', error);
       return [];
     }
+
     return this.mapToIAppointments(data);
   }
 
@@ -99,6 +102,7 @@ export class AppointmentsService {
       console.error('[AppointmentsService] getAllAppoinmentsByPatient: ', error);
       return [];
     }
+    
     return this.mapToIAppointments(data);
   }
 
@@ -127,7 +131,7 @@ export class AppointmentsService {
       const time = item.appointment_time;
       if (!time) return '';
 
-      // Divido por ':' y tomamos los primeros dos componentes (HH y mm)
+      // Divido por ':' y tomo los primeros dos componentes (HH y mm)
       const [hours, minutes] = time.split(':');
       return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
     }).filter(t => t !== ''); // Limpio posibles vacíos
@@ -154,7 +158,7 @@ export class AppointmentsService {
       appointmentDate: item.appointment_date,
       appointmentTime: item.appointment_time,
 
-      appointmentStatusId: item.appoinment_status_id,
+      appointmentStatusId: item.appointment_status_id,
       appointmentStatusName: item.appointment_status?.name,
 
       comments: item.comments,
@@ -200,6 +204,21 @@ export class AppointmentsService {
     if (error) {
       console.error('[AppointmentsService] Error: ', error);
       throw new Error(`Error al actualizar el estado: ${error.message}`);
+    }
+  }
+
+  /**
+   * Actualiza a TRUE el campo de la encuesta que realiza el paciente
+   * @param appointmentId ID del turno
+   */
+  public async markClinicalReviewAsReviewed(appointmentId: string): Promise<void> {
+    const { error } = await this.supabaseService.client
+      .from(this.APPOINTMENTS_TABLE)
+      .update({ has_patient_review: true })
+      .eq('id', appointmentId);
+
+    if (error) {
+      throw new Error('[AppointmentService] Error al marcar como TRUE el campo has_patient_review: ' + error.message);
     }
   }
 }

@@ -1,17 +1,29 @@
 <div class="container-fluid py-4">
-    
+
     <!-- Titulo -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold text-dark mb-0">
             Mis Turnos
         </h3>
 
-        @if (userLogged?.roleName !== Role.ESPECIALISTA) {
-            <!-- Boton para generar nuevos turnos -->
-            <button type="button" class="btn btn-outline-primary fw-semibold" (click)="showNewAppointmentModal = true">
-                <i class="bi bi-calendar-plus me-2"></i> Nuevo Turno
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-success fw-semibold shadow-sm" (click)="exportAppointments()" [disabled]="isExporting">
+                @if (isExporting) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Exportando...
+                }
+                @else {
+                    <i class="bi bi-file-earmark-excel-fill me-2"></i> 
+                    {{ userLogged?.roleName === Role.ADMINISTRADOR ? 'Exportar Listado' : 'Exportar Historial' }}
+                }
             </button>
-        }
+
+            @if (userLogged?.roleName !== Role.ESPECIALISTA) {
+                <button type="button" class="btn btn-outline-primary fw-semibold shadow-sm" (click)="showNewAppointmentModal = true">
+                    <i class="bi bi-calendar-plus me-2"></i> Nuevo Turno
+                </button>
+            }
+        </div>
     </div>
 
     <!-- Barra de busqueda -->
@@ -19,8 +31,7 @@
         <div class="card-body p-2">
             <div class="input-group">
                 <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-                <input name="search" [(ngModel)]="this.searchText" class="form-control border-0 shadow-none" autocomplete="off"
-                    type="search" placeholder="Buscar por Nombre, DNI o Email..." />
+                <input name="search" [(ngModel)]="this.searchText" class="form-control border-0 shadow-none" autocomplete="off" type="search" placeholder="Buscar por Nombre, DNI o Email..." />
             </div>
         </div>
     </div>
@@ -44,77 +55,136 @@
             No se encontraron turnos.
         </div>
     }
-    
+
     @if (!isLoading && myAppointments.length > 0) {
         <div class="table-responsive shadow-table rounded-3 bg-white">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-dark">
                     <tr>
-                        <th scope="col" class="py-3 text-center text-uppercase small fw-bold text-white">Fecha</th>
-                        <th scope="col" class="py-3 text-center text-uppercase small fw-bold text-white">Paciente</th>
-                        <th scope="col" class="py-3 text-center text-uppercase small fw-bold text-white">Especialidad</th>
-                        <th scope="col" class="py-3 text-center text-uppercase small fw-bold text-white">Estado</th>
-                        <th scope="col" class="py-3 text-center text-uppercase small fw-bold text-white">Acciones</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Fecha</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Paciente</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Especialista</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Especialidad</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Estado</th>
+                        <th scope="col" class="text-center text-uppercase small fw-bold text-white">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @for (appointment of filteredAppointments | paginate: { itemsPerPage: 10, currentPage: page }; track appointment.id) {
                         <tr>
-                            <td class="text-sm text-secondary text-center">{{ appointment.appointmentDate | date: 'dd/MM/yyyy' }} {{ appointment.appointmentTime }}</td>
-                            <td class="text-sm text-secondary text-center">{{ appointment.patientName }} {{ appointment.patientSurname }}</td>
+                            <td class="text-sm text-secondary text-center">{{ appointment.appointmentDate | date: 'dd/MM/yyyy'}} {{ appointment.appointmentTime }}</td>
+                            <td class="text-sm text-secondary text-center">{{ appointment.patientName }} {{appointment.patientSurname }}</td>
+                            <td class="text-sm text-secondary text-center">{{ appointment.specialistName }} {{appointment.specialistSurname }}</td>
                             <td class="text-sm text-secondary text-center">{{ appointment.specialty }}</td>
-                            
+
                             <td class="text-sm text-secondary text-center">
-                                <span class="badge" [ngClass]="getStatusClass(appointment.appointmentStatusId)">
+                                <span class="badge badge-status" [ngClass]="getStatusClass(appointment.appointmentStatusId)">
                                     {{ appointment.appointmentStatusName }}
                                 </span>
                             </td>
 
                             <td class="text-sm text-secondary text-center">
                                 <div class="btn-group btn-group-sm" role="group">
-
                                     @if (userLogged?.roleName === Role.ESPECIALISTA) {
-            
-                                        @if (appointment.appointmentStatusId === appointmentStatus.PENDIENTE) {
-                                            <!-- Rechazar turno -->
-                                            @if (canDecline(appointment)) {
-                                                <button class="btn btn-outline-warning btn-sm" (click)="declineAppointment(appointment)">
-                                                    <i class="bi bi-exclamation-octagon"></i> Rechazar
-                                                </button>
-                                            }
-
-                                            <!-- Aceptar turno -->
-                                            @if (canAccept(appointment)) {
-                                                <button class="btn btn-outline-success btn-sm" (click)="acceptAppointment(appointment)">
-                                                    <i class="bi bi-check-circle-fill"></i> Aceptar
-                                                </button>
-                                            }
+                                        <!-- Aceptar turno -->
+                                        @if (canAccept(appointment)) {
+                                            <button class="btn btn-outline-success btn-sm" (click)="acceptAppointment(appointment)">
+                                                <i class="bi bi-check-circle-fill"></i> Aceptar
+                                            </button>
                                         }
-
+                                        <!-- Rechazar turno -->
+                                        @if (canDecline(appointment)) {
+                                            <button class="btn btn-outline-warning btn-sm" (click)="declineAppointment(appointment)">
+                                                <i class="bi bi-exclamation-octagon"></i> Rechazar
+                                            </button>
+                                        }
                                         <!-- Finalizar turno -->
                                         @if (canFinish(appointment)) {
                                             <button class="btn btn-outline-success btn-sm" (click)="finishAppointment(appointment)">
                                                 <i class="bi bi-box-arrow-in-right"></i> Finalizar
                                             </button>
                                         }
+                                        <!-- Cancelar turno -->
+                                        @if (canCancel(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="cancelAppointment(appointment)">
+                                                <i class="bi bi-x-circle"></i> Cancelar
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de rechazo del turno -->
+                                        @if (seeRejectionReason(appointment)) {
+                                            <button class="btn btn-outline-warning btn-sm" (click)="showRejectionReason(appointment)">
+                                                <i class="bi bi-exclamation-octagon me-1"></i> Ver Motivo
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de cancelación del turno -->
+                                        @if (seeCancelReason(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="showCancelReason(appointment)">
+                                                <i class="bi bi-x-circle me-1"></i> Ver Motivo
+                                            </button>
+                                        }
+                                        <!-- Ver historia clínica -->
+                                        @if (appointment.appointmentStatusId === appointmentStatus.REALIZADO) {
+                                            <button class="btn btn-info btn-sm text-white" (click)="viewClinicalHistoryDetail(appointment)">
+                                                <i class="bi bi-file-earmark-medical"></i> Ver Historia Clínica
+                                            </button>
+                                        }
                                     }
 
-                                    <!-- Cancelar turno -->
-                                    @if (canCancel(appointment)) {
-                                        <button class="btn btn-outline-danger btn-sm" (click)="cancelAppointment(appointment)">
-                                            <i class="bi bi-x-circle"></i> Cancelar
-                                        </button>
-                                    }
-
-                                    @if (appointment.appointmentStatusId === appointmentStatus.REALIZADO) {
-                                        <!-- <button class="btn btn-info btn-sm text-white" (click)="showClinicalHistory(appointment)">
-                                            <i class="bi bi-file-earmark-medical"></i> Ver Historia
-                                        </button> -->
-                                        
+                                    @if (userLogged?.roleName === Role.PACIENTE) {
+                                        <!-- Cancelar turno -->
+                                        @if (canCancel(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="cancelAppointment(appointment)">
+                                                <i class="bi bi-x-circle"></i> Cancelar
+                                            </button>
+                                        }
+                                        <!-- Calificar turno -->
+                                        @if (canRate(appointment) && !appointment.hasPatientReview) {
+                                            <button class="btn btn-outline-warning btn-sm" (click)="rateAppointment(appointment)">
+                                                <i class="bi bi-star"></i> Calificar
+                                            </button>
+                                        }
                                         <!-- Ver reseña del turno -->
                                         @if (seeReview(appointment)) {
                                             <button class="btn btn-outline-info btn-sm" (click)="showReview(appointment)">
                                                 <i class="bi bi-eye"></i> Ver Reseña
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de rechazo del turno -->
+                                        @if (seeRejectionReason(appointment)) {
+                                            <button class="btn btn-outline-warning btn-sm" (click)="showRejectionReason(appointment)">
+                                                <i class="bi bi-exclamation-octagon me-1"></i> Ver Motivo
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de cancelación del turno -->
+                                        @if (seeCancelReason(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="showCancelReason(appointment)">
+                                                <i class="bi bi-x-circle me-1"></i> Ver Motivo
+                                            </button>
+                                        }
+                                    }
+                                    @if (userLogged?.roleName === Role.ADMINISTRADOR) {
+                                        <!-- Cancelar turno -->
+                                        @if (canCancel(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="cancelAppointment(appointment)">
+                                                <i class="bi bi-x-circle"></i> Cancelar
+                                            </button>
+                                        }
+                                        <!-- Ver reseña del turno -->
+                                        @if (seeReview(appointment)) {
+                                            <button class="btn btn-outline-info btn-sm" (click)="showReview(appointment)">
+                                                <i class="bi bi-eye"></i> Ver Reseña
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de rechazo del turno -->
+                                        @if (seeRejectionReason(appointment)) {
+                                            <button class="btn btn-outline-warning btn-sm" (click)="showRejectionReason(appointment)">
+                                                <i class="bi bi-exclamation-octagon me-1"></i> Ver Motivo
+                                            </button>
+                                        }
+                                        <!-- Ver motivo de cancelación del turno -->
+                                        @if (seeCancelReason(appointment)) {
+                                            <button class="btn btn-outline-danger btn-sm" (click)="showCancelReason(appointment)">
+                                                <i class="bi bi-x-circle me-1"></i> Ver Motivo
                                             </button>
                                         }
                                     }
@@ -134,9 +204,7 @@
 
     <!-- Paginador -->
     <div class="d-flex justify-content-end mt-4 mb-5">
-        <pagination-controls class="pagination-styles"
-            (pageChange)="page = $event"
-            previousLabel="Anterior"
+        <pagination-controls class="pagination-styles" (pageChange)="page = $event" previousLabel="Anterior"
             nextLabel="Siguiente">
         </pagination-controls>
     </div>
@@ -145,20 +213,30 @@
 
 <!-- Muestro el modal para crear nuevos turnos -->
 @if (showNewAppointmentModal) {
-    <app-new-appointment
-        (close)="showNewAppointmentModal = false"
-        (appointmentConfirmed)="getMyAppointments()" />
+    <app-new-appointment (close)="showNewAppointmentModal = false" (appointmentConfirmed)="getMyAppointments()" />
 }
 
 <!-- Muestro Modal para cancelar / rechazar el turno -->
 @if (showAppointmentReasonModal) {
-    <app-appointment-reason 
-        [actionType]="appointmentStatusToApply === appointmentStatus.CANCELADO ? 'cancelar' : 'rechazar'"
-        (onConfirm)="handleReasonModalResult($event)"
-        (onCancel)="closeReasonModal()" />
+    <app-appointment-reason
+        [actionType]="appointmentStatusToApply === appointmentStatus.CANCELADO ? 'cancelación' : 'rechazo'"
+        (onConfirm)="handleReasonModalResult($event)" (onCancel)="closeReasonModal()" />
 }
 
-<!-- Muestro Modal Historia clinica -->
-<!-- @if (showClinicalHistoryModal && appointmentToActOn) {
-    <app-clinical-history-modal [appointment]="appointmentToActOn" (result)="handleClinicalHistoryResult($event)" />
-} -->
+<!-- Muestro el modal de nueva historia clínica -->
+@if (showClinicalHistoryModal && appointmentToActOn) {
+    <app-new-clinical-history [appointment]="appointmentToActOn" (result)="handleClinicalHistoryResult($event)" />
+}
+
+<!-- Muestro el modal de detalle de historia clínica -->
+@if (showClinicalHistoryDetailModal && selectedHistoryItem) {
+    <app-clinical-history-detail 
+        [singleViewMode]="true" 
+        [initialData]="selectedHistoryItem" 
+        (close)="showClinicalHistoryDetailModal = false" />
+}
+
+<!-- Muestro el modal de reseña de turno -->
+@if (showClinicalReviewModal && appointmentToActOn) {
+    <app-new-clinical-review [appointment]="appointmentToActOn" (result)="handleReviewModalResult($event)" />
+}

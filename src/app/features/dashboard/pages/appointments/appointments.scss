@@ -7,7 +7,7 @@
 .pagination-styles::ng-deep {
     .ngx-pagination {
         margin-bottom: 0;
-        
+
         .current {
             background: #dc3545 !important;
             border-radius: 6px;
@@ -18,6 +18,7 @@
             border-radius: 6px;
             text-decoration: none;
             color: #dc3545;
+
             &:hover {
                 background: #f8d7da;
             }
@@ -30,4 +31,58 @@
     .page-container {
         padding: 1rem !important;
     }
+}
+
+// Estilos para equilibrar la tabla
+.table {
+    th {
+        padding: 12px 8px !important; // Altura equilibrada para el encabezado
+        font-size: 0.85rem;
+        vertical-align: middle;
+    }
+
+    td {
+        padding: 12px 8px !important;
+        vertical-align: middle;
+    }
+
+    tbody tr:hover {
+        background-color: rgba(220, 53, 69, 0.03); // Un tono rojo muy suave
+        transition: background-color 0.2s ease;
+    }
+}
+
+/* Clases personalizadas para los Badges */
+.badge {
+    border-radius: 2px !important; 
+    padding: 0.5em 0.8em !important;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+// Clases específicas para cada estado del turno
+.badge-status {
+    padding: 8px 12px;
+    border-radius: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-block;
+    text-transform: uppercase;
+
+    &-pending   { background-color: #ffc107; color: #000; } // Amarillo
+    &-accepted  { background-color: #0dcaf0; color: #fff; } // Celeste/Cian
+    &-completed { background-color: #198754; color: #fff; } // Verde
+    
+    /* Diferenciación de negativos */
+    &-rejected  { background-color: #fd7e14; color: #fff; } // Naranja (Rechazado)
+    &-cancelled { background-color: #dc3545; color: #fff; } // Rojo (Cancelado)
+}
+
+/* Ajuste para los botones de acción */
+.btn-group-sm>.btn {
+    margin: 0 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }

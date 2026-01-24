@@ -67,18 +67,14 @@
                         @else {
                             <div class="d-flex flex-wrap gap-3 p-3 border rounded bg-light">
                                 @for (specialist of filteredSpecialists(); track specialist.id) {
-                                    <button type="button" 
-                                        class="d-flex flex-column align-items-center p-2 border rounded-3 text-center"
-                                        style="min-width: 110px; border-width: 2px !important;"
+                                    <button type="button" class="d-flex flex-column align-items-center p-2 border rounded-3 text-center" style="min-width: 110px; border-width: 2px !important;"
                                         [ngClass]="{
                                             'border-primary bg-white shadow-sm': formData['specialistId'].value === specialist.id,
                                             'border-transparent bg-white': formData['specialistId'].value !== specialist.id
                                         }"
                                         (click)="onSpecialistChange(specialist.id)">
                                         
-                                        <img [src]="specialist.profileImage || 'assets/default-avatar.png'" 
-                                             class="rounded-circle mb-2 border" 
-                                             style="width: 60px; height: 60px; object-fit: cover;">
+                                        <img [src]="specialist.profileImage || 'assets/default-avatar.png'" class="rounded-circle mb-2 border" style="width: 60px; height: 60px; object-fit: cover;">
                                         <span class="small fw-bold text-dark">{{ specialist.surname }}</span>
                                         <span style="font-size: 0.7rem;" class="text-muted text-uppercase">{{ specialist.name }}</span>
                                     </button>
@@ -113,8 +109,7 @@
                                 <label class="form-label text-dark fw-semibold small">Día</label>
                                 <div class="d-flex flex-wrap gap-2 p-2 border rounded bg-white overflow-auto" style="max-height: 200px;">
                                     @for (day of availableDays(); track day.getTime()) {
-                                        <button type="button" class="btn btn-sm d-flex flex-column align-items-center justify-content-center"
-                                            style="width: 70px; height: 70px;"
+                                        <button type="button" class="btn btn-sm d-flex flex-column align-items-center justify-content-center" style="width: 70px; height: 70px;"
                                             [ngClass]="{ 
                                                 'btn-primary': formData['appointmentDate'].value?.getTime() === day.getTime(),
                                                 'btn-outline-primary': formData['appointmentDate'].value?.getTime() !== day.getTime()
@@ -153,10 +148,10 @@
 
                 <!-- Botones de acción -->
                 <div class="modal-footer bg-light border-top-0 rounded-bottom">
-                    <button type="button" class="btn btn-secondary fw-semibold" (click)="close.emit()">Cancelar</button>
-                    <button type="submit" 
-                        [disabled]="appointmentForm.invalid || isLoading() || !hasSchedule()" 
-                        class="btn btn-danger fw-semibold px-4">
+                    <button type="button" class="btn btn-secondary fw-semibold" (click)="close.emit()">
+                        Cancelar
+                    </button>
+                    <button type="submit" [disabled]="appointmentForm.invalid || isLoading() || !hasSchedule()" class="btn btn-danger fw-semibold px-4">
                         @if (isLoading()) {
                             <span class="spinner-border spinner-border-sm me-2"></span>
                         }

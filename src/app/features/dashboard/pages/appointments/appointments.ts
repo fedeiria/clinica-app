@@ -1,14 +1,17 @@
 import { Component } from '@angular/core';
 
+import { Role } from '../../../../shared/models/enums/role/role';
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { IAppointmentData } from '../../../../shared/models/interfaces/appointment/iappointment-data';
 import { AppointmentsService } from '../../../../core/services/appointments/appointments-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { UserService } from '../../../../core/services/user/user-service';
 import { AppointmentStatus } from '../../../../shared/models/enums/appointment/appointment-status';
-import { Role } from '../../../../shared/models/enums/role/role';
 import { IClinicalHistoryData } from '../../../../shared/models/interfaces/clinical-history/iclinical-history-data';
 import { ClinicalHistoryService } from '../../../../core/services/clinical-history/clinical-history-service';
+import { IClinicalReview } from '../../../../shared/models/interfaces/clinical-review/iclinical-review';
+import { ClinicalReviewService } from '../../../../core/services/clinical-review/clinical-review-service';
+import { ExcelService } from '../../../../core/services/excel/excel-service';
 
 @Component({
   selector: 'app-appointments',
@@ -18,9 +21,12 @@ import { ClinicalHistoryService } from '../../../../core/services/clinical-histo
 })
 export class Appointments {
 
+  // Acceso al enum Role en la plantilla
   public Role = Role;
-  // Spinner de carga
+
+  // Spinners de carga
   public isLoading: boolean = false;
+  public isExporting: boolean = false;
 
   // Filtro de busqueda
   public searchText: string = '';
@@ -32,11 +38,20 @@ export class Appointments {
   // Muestra el modal de cancelacion de turno
   public showAppointmentReasonModal: boolean = false;
 
-  // muestra el modal de nuevo turno
+  // Muestra el modal de nuevo turno
   public showNewAppointmentModal: boolean = false;
+
+  // Muestra el modal del detalle de historia clinica del paciente
+  public showClinicalHistoryDetailModal: boolean = false;
+
+  // Item seleccionado para ver detalle de historia clinica
+  public selectedHistoryItem: IClinicalHistoryData[] | null = null;
 
   // Muestra el modal de historia clinica
   public showClinicalHistoryModal: boolean = false;
+
+  // Muestra el modal de reseña clinica
+  public showClinicalReviewModal: boolean = false;
 
   // Turno a cancelar
   public appointmentToActOn: IAppointmentData | null = null;
@@ -55,7 +70,7 @@ export class Appointments {
   public page: number = 1;
   public itemsPerPage: number = 10;
 
-  constructor(private appointmentsService: AppointmentsService, private clinicalHistoryService: ClinicalHistoryService, private modalService: ModalService, private userService: UserService) { }
+  constructor(private appointmentsService: AppointmentsService, private clinicalHistoryService: ClinicalHistoryService, private clinicalReviewService: ClinicalReviewService, private excelService: ExcelService, private modalService: ModalService, private userService: UserService) { }
 
   ngOnInit(): void {
     this.getMyAppointments();
@@ -92,11 +107,10 @@ export class Appointments {
 
       // 3. Proceso los datos recibidos (índice de búsqueda, ordenamiento, etc.)
       this.myAppointments = this.createSearchIndex(fetchedAppointments);
-
     }
     catch (error) {
       this.modalService.showConfirmationModalMessage({
-        title: 'Clínica Online',
+        title: 'Clínica App',
         content: 'Error al obtener los turnos. Por favor, recargue la pagina y reintente nuevamente.',
         showConfirmButton: true
       });
@@ -143,57 +157,46 @@ export class Appointments {
     return this.myAppointments.filter(app => app.searchIndex?.includes(term));
   }
 
-  // Cancelar turno: Solo debe ser visible si el turno esta PENDIENTE
-  public canCancel(status: IAppointmentData): boolean {
-    return status.appointmentStatusId === AppointmentStatus.PENDIENTE;
+  // Solo puede rechazar si aún no dio el "ok" inicial
+  public canDecline(appointment: IAppointmentData): boolean {
+    return appointment.appointmentStatusId === AppointmentStatus.PENDIENTE;
   }
 
-  // Rechazar turno: Solo debe ser visible si el turno esta PENDIENTE
-  public canDecline(status: IAppointmentData): boolean {
-    return status.appointmentStatusId === AppointmentStatus.PENDIENTE;
-  }
-
-  // Aceptar turno: Solo debe ser visible si el turno esta PENDIENTE
+  // Solo puede aceptar si el turno está esperando confirmación
   public canAccept(appointment: IAppointmentData): boolean {
     return appointment.appointmentStatusId === AppointmentStatus.PENDIENTE;
   }
 
-  // Finalizar turno: Visible si el turno esta ACEPTADO
-  public canFinish(appoinment: IAppointmentData) {
-    return appoinment.appointmentStatusId === AppointmentStatus.ACEPTADO;
+  // Solo puede cancelar si ya había aceptado previamente
+  public canCancel(appointment: IAppointmentData): boolean {
+    // Pacientes y Admins pueden cancelar en cualquiera de estos dos estados
+    return appointment.appointmentStatusId === AppointmentStatus.PENDIENTE || 
+            appointment.appointmentStatusId === AppointmentStatus.ACEPTADO;
   }
 
-  // Ver reseña: Visible si el turno tiene una reseña cargada y esta FINALIZADO, CANCELADO o RECHAZADO
-  public seeReview(appoinment: IAppointmentData) {
-    return appoinment.appointmentStatusId === this.appointmentStatus.REALIZADO || appoinment.appointmentStatusId === this.appointmentStatus.CANCELADO || appoinment.appointmentStatusId === this.appointmentStatus.RECHAZADO;
+  // Solo puede finalizar si el turno está confirmado y vigente
+  public canFinish(appointment: IAppointmentData): boolean {
+    return appointment.appointmentStatusId === AppointmentStatus.ACEPTADO;
   }
 
-  /**
-   * Obtiene la confirmacion del usuario para cambiar el estado del turno
-   * @param appointment datos del turno
-   * @param newStatusId nuevo estado a aplicar
-   * @param title titulo del modal
-   * @param content contenido del modal
-   */
-  private async promptStatusChange(appointment: IAppointmentData, newStatusAppointment: AppointmentStatus, title: string, content: string): Promise<void> {
-    this.appointmentToActOn = appointment;
-    this.appointmentStatusToApply = newStatusAppointment;
+  // Calificar Atencion: Visible una vez que el turno sea REALIZADO
+  public canRate(status: IAppointmentData): boolean {
+    return status.appointmentStatusId === AppointmentStatus.REALIZADO;
+  }
 
-    const isConfirmed = await this.modalService.showConfirmationModalMessage({
-      title: title,
-      content: content,
-      showConfirmButton: true,
-      showCancelButton: true
-    });
+  // Ver reseña: Visible si el turno tiene una reseña cargada y esta REALIZADO
+  public seeReview(appointment: IAppointmentData) {
+    return appointment.appointmentStatusId === this.appointmentStatus.REALIZADO;
+  }
 
-    if (isConfirmed && appointment.id) {
-      this.showAppointmentReasonModal = true;
-    }
-    else {
-      // Limpio las variables si el usuario cancela la accion
-      this.appointmentToActOn = null;
-      this.appointmentStatusToApply = null;
-    }
+  // Ver motivo de rechazo: Visible si el turno esta RECHAZADO
+  public seeRejectionReason(appointment: IAppointmentData) {
+    return appointment.appointmentStatusId === this.appointmentStatus.RECHAZADO;
+  }
+
+  // Ver motivo de cancelación: Visible si el turno esta CANCELADO
+  public seeCancelReason(appointment: IAppointmentData) {
+    return appointment.appointmentStatusId === this.appointmentStatus.CANCELADO;
   }
 
   /**
@@ -212,6 +215,14 @@ export class Appointments {
     this.appointmentToActOn = appointment;
     this.appointmentStatusToApply = AppointmentStatus.RECHAZADO;
     this.showAppointmentReasonModal = true;
+  }
+
+  /**
+   * Abre directamente el modal de razón para calificar el turno
+   */
+  public rateAppointment(appointment: IAppointmentData): void {
+    this.appointmentToActOn = appointment;
+    this.showClinicalReviewModal = true;
   }
 
   /**
@@ -235,7 +246,7 @@ export class Appointments {
 
       // muestro mensaje de exito
       this.modalService.showConfirmationModalMessage({
-        title: 'Clinica Online',
+        title: 'Clínica App',
         content: 'Turno aceptado.',
         showConfirmButton: true,
       });
@@ -247,7 +258,7 @@ export class Appointments {
       console.error('[Appointments] Error al aceptar turno:', error);
 
       this.modalService.showConfirmationModalMessage({
-        title: 'Clinica Online',
+        title: 'Clínica App',
         content: 'No se pudo aceptar el turno. por favor, intente nuevamente más tarde.',
         showConfirmButton: true
       });
@@ -259,14 +270,13 @@ export class Appointments {
 
   /**
    * Inicia el flujo de finalizacion del turno, mostrando el modal de historia clinica
-   * @param appointment el turno a finalizar
+   * @param appointment El turno a finalizar
    */
   public finishAppointment(appointment: IAppointmentData): void {
-
-    // guardo el turno para pasarselo al modal
+    // Guardo el turno para pasarselo al modal
     this.appointmentToActOn = appointment;
 
-    // muestro el modal de historia clinica
+    // Muestro el modal de historia clinica
     this.showClinicalHistoryModal = true;
   }
 
@@ -278,8 +288,16 @@ export class Appointments {
     // Cerramos el modal
     this.showAppointmentReasonModal = false;
 
-    // Si por alguna razón no hay datos, limpiamos y salimos
+    // Limpio y salgo si por alguna razón no hay datos
     if (!this.appointmentToActOn || !this.appointmentStatusToApply) {
+      this.cleanupActingVariables();
+      return;
+    }
+
+    // Recorto espacios en blanco para que no venga vacío si es obligatorio
+    const finalReason = reasonText?.trim();
+
+    if (!finalReason) {
       this.cleanupActingVariables();
       return;
     }
@@ -297,7 +315,7 @@ export class Appointments {
 
       // Notifico el éxito con el modal genérico
       this.modalService.showConfirmationModalMessage({
-        title: 'Operación Exitosa',
+        title: 'Clínica App',
         content: `El turno ha sido ${actionText} correctamente.`,
         showConfirmButton: true,
       });
@@ -307,9 +325,10 @@ export class Appointments {
     }
     catch (error) {
       console.error('[Appointments] Error al actualizar estado:', error);
+
       this.modalService.showConfirmationModalMessage({
-        title: 'Error',
-        content: 'No se pudo completar la acción. Intente nuevamente.',
+        title: 'Clínica App',
+        content: 'No se pudo completar la acción. Por favor, recargue la pagina e intente nuevamente.',
         showConfirmButton: true
       });
     }
@@ -324,6 +343,7 @@ export class Appointments {
    */
   public closeReasonModal(): void {
     this.showAppointmentReasonModal = false;
+    this.appointmentToActOn = null;
     this.cleanupActingVariables();
   }
 
@@ -343,7 +363,11 @@ export class Appointments {
   public async handleClinicalHistoryResult(result: IClinicalHistoryData | null): Promise<void> {
     this.showClinicalHistoryModal = false;
 
-    if (!result || !this.appointmentToActOn) return;
+    // Si no hay resultado, si se canceló (isConfirmed: false) o si no hay referencia al turno, salgo sin ejecutar nada.
+    if (!result || !result.isConfirmed || !this.appointmentToActOn) {
+      this.cleanupActingVariables();
+      return;
+    }
 
     this.isLoading = true;
 
@@ -381,17 +405,308 @@ export class Appointments {
   }
 
   /**
+   * Maneja el resultado de la reseña enviada desde el modal
+   * @param result 
+   * @returns Promise<void>
+   */
+  public async handleReviewModalResult(result: IClinicalReview | null): Promise<void> {
+      this.showClinicalReviewModal = false;
+      
+      if (!result || !result.isConfirmed || !this.appointmentToActOn) {
+        this.cleanupActingVariables();
+        return;
+      }
+
+      // Si no tengo datos del turno o faltan ids necesarios, informo al usuario y salgo
+      if (this.appointmentToActOn.specialistId === null || this.appointmentToActOn.patientId === null) {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No se pudo obtener la información del turno. Por favor, recargue la página e intente nuevamente.',
+          showConfirmButton: true
+        });
+        this.appointmentToActOn = null;
+        return;
+      }
+
+      this.isLoading = true;
+      
+      try {
+        const appointment = this.appointmentToActOn;
+
+        const reviewToSend = {
+          ...result,
+          specialistId: appointment.specialistId,
+          patientId: appointment.patientId
+        }
+
+        // Guardo la reseña en la tabla 'reviews'
+        await this.clinicalReviewService.saveReview(reviewToSend);
+
+        // Actualizo el campo 'has_patient_review' en la tabla appointments
+        await this.appointmentsService.markClinicalReviewAsReviewed(appointment.id!);
+        
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: '¡Gracias por completar la reseña! Esto nos ayuda a mejorar el servicio y la atención con nuestros clientes.',
+          showConfirmButton: true,
+        });
+
+        // Recargo la lista de turnos
+        await this.getMyAppointments(); 
+    }
+    catch (error) {
+      console.error('[Appointments] Error al enviar reseña: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Se produjo un error al intentar enviar su reseña. Por favor, recargue la página y reintente nuevamente.',
+        showConfirmButton: true
+      });
+    }
+    finally {
+      this.isLoading = false;
+      this.appointmentToActOn = null;
+    }
+  }
+
+  /**
    * Muestra la reseña o comentario dejado por el paciente / especialista
    * @param appointment los datos del turno
    */
-  public showReview(appointment: IAppointmentData): void {
-    const reviewText = appointment.comments ? appointment.comments : 'No hay comentarios adicionales.';
+  public async showReview(appointment: IAppointmentData): Promise<void> {
+    try {
+      const reviewText = await this.clinicalReviewService.getReviewByAppointment(appointment.id!);
+      
+      if (!reviewText) {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No hay reseña para este turno.',
+          showConfirmButton: true
+        });
+      }
+      else {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: `Calificación: ${reviewText.rating} / 5\n\nComentario: ${reviewText.comment || 'Sin comentario adicional.'}`,
+          showConfirmButton: true
+        });
+      }
+    }
+    catch (error) {
+      console.error('[Appointments] Error al obtener reseña: ', error);
 
-    this.modalService.showConfirmationModalMessage({
-      title: 'Clinica Online - Reseña del turno',
-      content: reviewText,
-      showCancelButton: true
-    });
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrió un error al cargar la reseña del turno. Por favor, recargue la página e inténtelo nuevamente.',
+        showConfirmButton: true
+      });
+    }
+  }
+
+  /**
+   * Muestra el comentario de rechazo del turno dejado por el paciente / especialista
+   * @param appointment los datos del turno
+   */
+  public async showRejectionReason(appointment: IAppointmentData): Promise<void> {
+    try {
+      
+      if (!appointment.rejectionReason) {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No hay comentarios para este turno.',
+          showConfirmButton: true
+        });
+      }
+      else {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: `Motivo del rechazo: ${appointment.rejectionReason}`,
+          showConfirmButton: true
+        });
+      }
+    }
+    catch (error) {
+      console.error('[Appointments] Error al obtener los datos del rechazo del turno: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrió un error al cargar la información del turno. Por favor, recargue la página e inténtelo nuevamente.',
+        showConfirmButton: true
+      });
+    }
+  }
+
+  /**
+   * Muestra el comentario de cancelación del turno dejado por el paciente / especialista
+   * @param appointment los datos del turno
+   */
+  public async showCancelReason(appointment: IAppointmentData): Promise<void> {
+    try {
+      if (!appointment.cancelReason) {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No hay comentarios para este turno.',
+          showConfirmButton: true
+        });
+      }
+      else {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: `Motivo de cancelación: ${appointment.cancelReason}`,
+          showConfirmButton: true
+        });
+      }
+    }
+    catch (error) {
+      console.error('[Appointments] Error al obtener los datos de cancelación del turno: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrió un error al cargar la información del turno. Por favor, recargue la página e inténtelo nuevamente.',
+        showConfirmButton: true
+      });
+    }
+  }
+
+  /**
+   * Muestra el modal para crear una nueva historia clinica
+   * @param appointment El turno asociado a la historia clinica a crear
+   */
+  public showNewClinicalHistoryModal(appointment: IAppointmentData): void {
+    this.appointmentToActOn = appointment;
+    this.showClinicalHistoryModal = true;
+  }
+
+  /**
+   * Busca la historia clínica vinculada a un turno realizado
+   * y abre el modal de detalle.
+   */
+  public async viewClinicalHistoryDetail(appointment: IAppointmentData): Promise<void> {
+    try {
+      const historyData = await this.clinicalHistoryService.getClinicalHistoryByAppointment(appointment.id!);
+      
+      if (historyData) {
+        this.selectedHistoryItem = historyData;
+        this.showClinicalHistoryDetailModal = true;
+      }
+      else {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No se encontró el registro de la historia clínica para este turno.',
+          showConfirmButton: true
+        });
+      }
+    }
+    catch (error) {
+      console.error('Error al obtener historia clínica: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Ocurrió un error al cargar la historia clínica. Por favor, inténtelo de nuevo más tarde.',
+        showConfirmButton: true,
+      });
+    }
+  }
+
+  /**
+   * Exporta los turnos a un archivo Excel
+   * @return Promise<void>
+   */
+  public async exportAppointments(): Promise<void> {
+    this.isExporting = true;
+
+    try {
+      const currentUser = this.userService.getCurrentUserValue();
+      
+      if (!currentUser) return;
+
+      let appointments: IAppointmentData[] = [];
+      let fileName = '';
+      let sheetName = 'Turnos';
+      
+      // Modifico para que solo ocupe la fila 1 y deje la fila 2 para los encabezados reales de la tabla
+      let extraHeaders = [
+        [`REPORTE DE TURNOS - ${currentUser.name} ${currentUser.surname}`.toUpperCase()],
+      ];
+
+      // 1. Identifico el Rol y traigo los datos correspondientes
+      switch (currentUser.roleName) {
+        case Role.PACIENTE:
+          appointments = await this.appointmentsService.getAllAppointmentsByPatient(currentUser.id);
+          fileName = `Mi_Historial_De_Turnos_${new Date().toISOString().split('T')[0]}`;
+          break;
+
+        case Role.ESPECIALISTA:
+          appointments = await this.appointmentsService.getAllAppointmentsBySpecialist(currentUser.id);
+          fileName = `Historial_Turnos_Especialista_${currentUser.surname}_${new Date().toISOString().split('T')[0]}`;
+          break;
+
+        case Role.ADMINISTRADOR:
+          appointments = await this.appointmentsService.getAllAppointments();
+          fileName = `Reporte_General_Turnos_${new Date().toISOString().split('T')[0]}`;
+          break;
+      }
+
+      if (appointments.length === 0) {
+        this.modalService.showConfirmationModalMessage({
+          title: 'Clínica App',
+          content: 'No se encontraron turnos para exportar en esta sección.',
+          showConfirmButton: true
+        });
+
+        return;
+      }
+
+      // 2. Mapeo dinámico (El Admin necesita ver Paciente Y Especialista)
+      const dataForExport = appointments.map(app => {
+        const baseData = {
+          'Fecha': app.appointmentDate,
+          'Hora': app.appointmentTime,
+          'Especialidad': app.specialty,
+          'Estado': app.appointmentStatusName,
+        };
+
+        // Si soy paciente, me interesa ver el Especialista
+        if (currentUser.roleName === Role.PACIENTE) {
+          return {
+            ...baseData,
+            'Especialista': `${app.specialistName} ${app.specialistSurname}`
+          };
+        }
+        
+        // Si soy especialista, me interesa ver el Paciente
+        if (currentUser.roleName === Role.ESPECIALISTA) {
+          return {
+            ...baseData,
+            'Paciente': `${app.patientName} ${app.patientSurname}`,
+            'Comentarios': app.comments || 'N/A'
+          };
+        }
+
+        // Si soy Administrador, quiero ver TODA la información cruzada
+        return {
+          ...baseData,
+          'Paciente': `${app.patientName} ${app.patientSurname}`,
+          'Especialista': `${app.specialistName} ${app.specialistSurname}`,
+          'Comentarios': app.comments || 'N/A'
+        };
+      });
+
+      // 3. Disparo la descarga usando el servicio común
+      this.excelService.exportAsExcelFile(dataForExport, fileName, sheetName, extraHeaders);
+    }
+    catch (error) {
+      console.error('Error en exportación:', error);
+
+      await this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'Hubo un problema al generar el reporte. Por favor, intente nuevamente más tarde.',
+        showConfirmButton: true
+      });
+    }
+    finally {
+      this.isExporting = false;
+    }
   }
 
   /**
@@ -401,12 +716,12 @@ export class Appointments {
    */
   public getStatusClass(statusId: number): string {
     switch (statusId) {
-      case AppointmentStatus.PENDIENTE: return 'bg-warning text-dark';
-      case AppointmentStatus.ACEPTADO: return 'bg-info text-white';
-      case AppointmentStatus.REALIZADO: return 'bg-success text-white';
-      case AppointmentStatus.RECHAZADO: return 'bg-danger text-white';
-      case AppointmentStatus.CANCELADO: return 'bg-secondary text-white';
-      default: return 'bg-light text-dark';
+      case AppointmentStatus.PENDIENTE: return 'badge-status-pending';
+      case AppointmentStatus.ACEPTADO: return 'badge-status-accepted';
+      case AppointmentStatus.REALIZADO: return 'badge-status-completed';
+      case AppointmentStatus.RECHAZADO: return 'badge-status-rejected';
+      case AppointmentStatus.CANCELADO: return 'badge-status-cancelled';
+      default: return 'bg-secondary text-white';
     }
   }
 }

@@ -20,8 +20,7 @@
 
                             <!-- Imagen de perfil con boton para cambiar -->
                             <div class="profile-image-wrapper mx-auto mb-4">
-                                <img class="rounded-circle profile-img shadow" 
-                                     [src]="user.profileImage || 'https://placehold.co/150x150/0d6efd/ffffff?text=' + user.name.charAt(0)">
+                                <img class="rounded-circle profile-img shadow" [src]="user.profileImage || 'https://placehold.co/150x150/0d6efd/ffffff?text=' + user.name.charAt(0)">
                                 <button class="btn btn-dark btn-floating shadow" (click)="fileInput.click()">
                                     <i class="bi bi-camera-fill"></i>
                                 </button>
@@ -35,13 +34,18 @@
                                 {{ user.roleName }}
                             </span>
 
-                            @if (user.roleName === Role.ESPECIALISTA) {
-                                <div class="mt-4 pt-4 border-top">
+                            <div class="mt-4 pt-4 border-top">
+                                @if (user.roleName === Role.ESPECIALISTA) {
                                     <button class="btn btn-outline-danger w-100 py-2 fw-bold" (click)="showWorkSchedulesModal = true">
                                         <i class="bi bi-clock-history me-2"></i> Mis Horarios
                                     </button>
-                                </div>
-                            }
+                                }
+                                @if (user.roleName === Role.PACIENTE) {
+                                    <button class="btn btn-outline-danger w-100 py-2 fw-bold" [routerLink]="['/dashboard/clinical-history']">
+                                        <i class="bi bi-file-earmark-medical me-2"></i> Mi Historia Clínica
+                                    </button>
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -116,6 +120,10 @@
         <!-- Muestro el modal de configuración de horarios si la variable es verdadera y tenemos datos de usuario -->
         @if (showWorkSchedulesModal) {
             <app-medical-works-schedule [specialistUser]="user" (close)="showWorkSchedulesModal = false" />
+        }
+        <!-- Muestro el modal de historia clinica -->
+        @if (showClinicalHistoryModal) {
+            <app-clinical-history [patientId]="user.id" (close)="showClinicalHistoryModal = false" />
         }
     }
 </div>

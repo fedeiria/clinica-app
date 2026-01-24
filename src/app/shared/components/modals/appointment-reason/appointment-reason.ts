@@ -9,7 +9,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 })
 export class AppointmentReason {
 
-  @Input() actionType: 'cancelar' | 'rechazar' = 'cancelar';
+  @Input() actionType: 'cancelación' | 'rechazo' = 'cancelación';
   @Input() maxChars: number = 200;
 
   // Eventos para el componente padre
@@ -24,11 +24,11 @@ export class AppointmentReason {
   });
 
   get title(): string {
-    return this.actionType === 'rechazar' ? 'Rechazar Turno' : 'Cancelar Turno';
+    return this.actionType === 'rechazo' ? 'Rechazar Turno' : 'Cancelar Turno';
   }
 
   get colorClass(): string {
-    return this.actionType === 'rechazar' ? 'bg-warning text-dark' : 'bg-danger text-white';
+    return this.actionType === 'rechazo' ? 'bg-warning text-dark' : 'bg-danger text-white';
   }
 
   /**

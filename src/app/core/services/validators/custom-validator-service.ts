@@ -85,17 +85,17 @@ export class CustomValidatorService {
 
       // 5. Valido contra el inicio permitido del día
       if (currentStartMinutes < minStartMinutes) {
-        errors['invalidMinStart'] = { 
-          requiredMin: config.start, 
-          actual: startControl.value 
+        errors['invalidMinStart'] = {
+          requiredMin: config.start,
+          actual: startControl.value
         };
       }
 
       // 6. Valido contra el fin permitido del día
       if (currentEndMinutes > maxEndMinutes) {
-        errors['invalidMaxEnd'] = { 
-          requiredMax: config.end, 
-          actual: endControl.value 
+        errors['invalidMaxEnd'] = {
+          requiredMax: config.end,
+          actual: endControl.value
         };
       }
 
@@ -113,8 +113,19 @@ export class CustomValidatorService {
    * @param time Hora en formato HH:mm
    * @returns Minutos totales desde la medianoche
    */
-  private timeToMinutes(time: string): number {
+  public timeToMinutes(time: string): number {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
+  }
+
+  /**
+   * Función auxiliar para convertir minutos totales a "HH:mm"
+   * @param totalMinutes Minutos totales desde la medianoche
+   * @returns Hora en formato HH:mm
+   */
+  public minutesToTime(totalMinutes: number): string {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
 }

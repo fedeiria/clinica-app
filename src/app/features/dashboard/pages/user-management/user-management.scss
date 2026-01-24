@@ -1,30 +1,37 @@
-.btn-indigo {
-    background-color: #4f46e5;
-    border-color: #4f46e5;
+.page-container {
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem; 
+    box-sizing: border-box; // Asegura que el padding no afecte al ancho total
 }
 
-.btn-indigo:hover {
-    background-color: #4338ca;
-    border-color: #4338ca;
+/* Ajuste para que las filas de Bootstrap no se salgan del contenedor */
+.row {
+    margin-right: -10px;
+    margin-left: -10px;
+    width: auto;
 }
 
-.bg-danger, .bg-primary, .bg-secondary, .bg-success, .bg-warning, .bg-light, .bg-info {
-    padding: 0.7rem;
-    border-radius: 0.2rem;
-}
-
-.badge {
-    border-radius: 0.15rem !important;
+.col-12, .col-md-6, .col-xl-4 {
+    padding-left: 10px;
+    padding-right: 10px;
 }
 
 .user-card {
     transition: transform 0.2s, box-shadow 0.2s;
     border-radius: 12px;
+    height: 100%; // Asegura que las tarjetas tengan el mismo alto en la fila
+    margin-bottom: 20px; // Espacio entre filas de tarjetas
     
     &:hover {
         transform: translateY(-5px);
         box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
     }
+}
+
+.badge {
+    border-radius: 0.15rem !important;
+    padding: 0.5em 0.7em; // Un poco de aire a los badges
 }
 
 .input-group-text {
@@ -35,18 +42,16 @@
     border-radius: 0 8px 8px 0;
     &:focus {
         background-color: #fff;
+        box-shadow: none;
+        border-color: #dee2e6;
     }
-}
-
-/* Paginación con color rojo */
-.page-container {
-    max-width: 1400px; // Evita que en pantallas ultra-anchas las cards se estiren de más
-    margin: 0 auto;
 }
 
 .pagination-styles::ng-deep {
     .ngx-pagination {
-        margin-bottom: 0;
+        display: flex;
+        justify-content: center;
+        padding-bottom: 2rem;
         
         .current {
             background: #dc3545 !important;
@@ -65,7 +70,7 @@
     }
 }
 
-// Para dispositivos móviles reducir el padding
+// Reducir padding en pantallas pequeñas
 @media (max-width: 768px) {
     .page-container {
         padding: 1rem !important;

@@ -1,0 +1,71 @@
+<div class="container-fluid py-4">
+    <h3 class="fw-bold text-dark mb-4">Mi Historia Clínica</h3>
+
+    <!-- Barra de búsqueda -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
+                <input name="search" [ngModel]="this.searchText()" (ngModelChange)="searchText.set($event)" class="form-control border-0 shadow-none" autocomplete="off" type="search" placeholder="Buscar Especialista, Especialidad o Detalle..." />
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de historia clínica -->
+    <div class="table-responsive shadow-table rounded-3 bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th scope="col" class="text-center text-uppercase small fw-bold text-white">Fecha</th>
+                    <th scope="col" class="text-center text-uppercase small fw-bold text-white">Especialista</th>
+                    <th scope="col" class="text-center text-uppercase small fw-bold text-white">Especialidad</th>
+                    <th scope="col" class="text-center text-uppercase small fw-bold text-white">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Spinner -->
+                @if (isLoading()) {
+                    <tr>
+                        <td colspan="4" class="text-center py-5">
+                            <div class="spinner-border text-danger" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                            <p class="mt-2 text-muted small">Buscando registros...</p>
+                        </td>
+                    </tr>
+                }
+                @else {
+                    @for (item of filteredHistory() | paginate: { itemsPerPage: 10, currentPage: page }; track item.id) {
+                        <tr>
+                            <td class="text-sm text-secondary text-center">{{ item.appointmentDate | date:'dd/MM/yyyy' }}</td>
+                            <td class="text-sm text-secondary text-center">{{ item.specialistName }} {{ item.specialistSurname }}</td>
+                            <td class="text-sm text-secondary text-center"><span class="badge bg-light text-dark border rounded-1">{{ item.specialty }}</span></td>
+                            <td class="text-center">
+                                <div class="btn-group gap-2">
+                                    <button class="btn btn-sm btn-outline-primary rounded-1" (click)="viewClinicalHistoryDetail(item)">
+                                        <i class="bi bi-eye-fill"></i> Detalle
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger rounded-1" (click)="downloadPDF(item)">
+                                        <i class="bi bi-file-pdf-fill"></i> PDF
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @empty {
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                No se encontraron registros en la historia clínica.
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal de detalle de historia clínica -->
+@if (showDetailModal) {
+    <app-clinical-history-detail [singleViewMode]="true" [initialData]="[selectedHistoryItem]" (close)="showDetailModal = false" />
+}

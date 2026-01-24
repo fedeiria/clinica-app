@@ -1,29 +1,28 @@
+// Reseteo global para evitar el scroll del navegador
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100vh;
-  height: auto;
-  overflow-x: hidden;
+  height: 100vh !important;
+  width: 100%;
+  overflow: hidden !important; // Bloquea el scroll exterior del body
 }
 
 .admin-layout {
-  min-height: 100vh;
-  width: 100%;
   display: flex;
-  overflow: visible;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden; // El contenedor padre no debe scrollear
 }
 
 .sidebar {
-  min-width: 280px;
   width: 280px;
-  background-color: #f8f9fa;
-  transition: all 0.3s;
-  padding: 1rem;
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
-  height: auto;
-  min-height: 100vh;
+  min-width: 280px;
+  height: 100vh;
   overflow-y: auto;
-  
+  background-color: #fff;
+  border-right: 1px solid #dee2e6;
+  flex-shrink: 0; // Evita que el contenido lo aplaste
+
   .nav-link {
     color: #495057;
     cursor: pointer;
@@ -31,28 +30,34 @@ html, body {
     margin-bottom: 0.5rem;
     border-radius: 0.5rem;
     transition: background-color 0.2s, color 0.2s;
+
+    &:hover {
+      background-color: #f7dddd;
+      color: #dc3545;
+    }
+
+    &.active {
+      background-color: #dc3545;
+      color: white !important; 
+      font-weight: 600;
+
+      .bi {
+        color: white !important;
+      }
+    }
   }
 
-  .nav-link:hover {
-    background-color: #f7dddd;
-    color: #dc3545;
-  }
-
-  /* Estilo para la ruta activa */
-  .nav-link.active {
-    background-color: #dc3545;
-    color: white !important; 
-    font-weight: 600;
-  }
-  
-  .nav-link.active .bi {
-    color: white !important;
+  // Estilo para el botón de cerrar sesión al final
+  .mt-auto {
+    margin-top: auto;
   }
 }
 
 .content-area {
   flex-grow: 1;
-  width: 100%;
-  overflow-y: auto; 
-  background-color: #e9ecef33;
+  height: 100vh; // Altura fija
+  overflow-y: auto !important; // UNICA barra de scroll permitida
+  overflow-x: hidden;
+  background-color: rgba(233, 236, 239, 0.2);
+  width: 100%; 
 }

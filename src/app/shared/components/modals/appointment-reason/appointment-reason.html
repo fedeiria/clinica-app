@@ -1,41 +1,51 @@
 <div class="modal d-block bg-black bg-opacity-50" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content shadow-xl border-0 rounded-4">
+        <div class="modal-content shadow-xl border-0 rounded-1">
             
-            <div class="modal-header rounded-top-4 p-4" [ngClass]="colorClass">
-                <h5 class="modal-title fw-bold d-flex align-items-center">
-                    <i class="bi me-2 fs-4" [class]="actionType === 'rechazar' ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill'"></i>
-                    {{ title }}
+            <div class="modal-header rounded-0 p-4" [ngClass]="colorClass">
+                <h5 class="modal-title fw-bold d-flex align-items-center text-white">
+                    <i class="bi me-2 fs-4" [class]="actionType === 'rechazo' ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill'"></i>
+                    Confirmar {{ actionType | titlecase }}
                 </h5>
             </div>
 
             <div class="modal-body p-4" [formGroup]="reasonForm">
-                <p class="text-muted small mb-3">
-                    Por favor, ingrese el motivo del <strong>{{ actionType }}</strong>.
+                <p class="text-dark fw-semibold mb-1">
+                    ¿Está seguro que desea proceder?
+                </p>
+                <p class="text-muted small mb-4">
+                    Esta acción es irreversible. Por favor, detalle el motivo a continuación.
                 </p>
 
                 <div class="form-group">
-                    <label for="reason" class="form-label fw-bold">Razón (Máximo {{ maxChars }} caracteres)</label>
-                    <textarea id="reason" formControlName="reasonText" class="form-control" rows="4" placeholder="Ingrese un motivo, máximo 200 caracteres..."></textarea>
+                    <label for="reason" class="form-label fw-bold small text-uppercase">Motivo (Máximo {{ maxChars }} caracteres)</label>
+                    <textarea id="reason" formControlName="reasonText" class="form-control rounded-1" [class.is-invalid]="(reasonForm.get('reasonText')?.value?.length ?? 0) >= maxChars" rows="4" placeholder="Escriba aquí el motivo..." [maxlength]="maxChars"></textarea>
                     
                     @if (reasonForm.get('reasonText')?.invalid && reasonForm.get('reasonText')?.touched) {
                         <div class="text-danger small mt-1">
                             @if (reasonForm.get('reasonText')?.errors?.['required']) {
-                                El motivo es obligatorio para poder {{ actionType }}.
+                                <i class="bi bi-info-circle me-1"></i> El motivo es obligatorio para poder {{ actionType }}.
                             }
                         </div>
                     }
-                    <div class="text-end small text-muted">
-                        {{ reasonForm.get('reasonText')?.value?.length || 0 }} / {{ maxChars }}
+
+                    <div class="text-end small mt-1" 
+                        [ngClass]="{
+                            'text-danger fw-bold': (reasonForm.get('reasonText')?.value?.length ?? 0) >= maxChars, 
+                            'text-muted': (reasonForm.get('reasonText')?.value?.length ?? 0) < maxChars
+                        }">
+                        {{ reasonForm.get('reasonText')?.value?.length ?? 0 }} / {{ maxChars }}
                     </div>
                 </div>
             </div>
 
-            <div class="modal-footer d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-light" (click)="cancelAction()">Volver</button>
+            <div class="modal-footer d-flex justify-content-end gap-2 border-0 p-4 pt-0">
+                <button type="button" class="btn btn-light px-4 rounded-1 text-uppercase fw-bold small" (click)="cancelAction()">
+                    Volver
+                </button>
                 
-                <button type="button" [class]="actionType === 'rechazar' ? 'btn btn-warning' : 'btn btn-danger'" class="fw-bold" [disabled]="reasonForm.invalid" (click)="confirm()">
-                    <i class="bi bi-check-circle-fill me-2"></i> Confirmar {{ actionType | titlecase }}
+                <button type="button" [ngClass]="actionType === 'rechazo' ? 'btn btn-warning' : 'btn btn-danger'" class="px-4 rounded-1 fw-bold text-uppercase small" [disabled]="reasonForm.invalid" (click)="confirm()">
+                    <i class="bi bi-check-circle-fill me-2"></i> Confirmar {{ actionType }}
                 </button>
             </div>
         </div>

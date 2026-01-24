@@ -3,6 +3,8 @@ import { Injectable } from '@angular/core';
 import { IDaySchedule, IMedicalSchedule } from '../../../shared/models/interfaces/medical-schedule/imedical-schedule';
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { AppointmentsService } from '../appointments/appointments-service';
+import { CustomValidatorService } from '../validators/custom-validator-service';
+import { TIME_SLOT_INTERVAL_MINUTES } from '../../../shared/models/constants/clinic_operating_params';
 
 @Injectable({
   providedIn: 'root',
@@ -14,7 +16,7 @@ export class MedicalScheduleService {
   // Array para manejar la agenda medica
   private medicalSchedule: IMedicalSchedule[] | null = null;
 
-  constructor(private appointmetsService: AppointmentsService, private supabaseService: SupabaseService) { }
+  constructor(private appointmetsService: AppointmentsService, private supabaseService: SupabaseService, private customeValidatorService: CustomValidatorService) { }
 
   /**
    * Obtiene los horarios existentes de un especialista desde la tabla 'medical_schedule' de Supabase
@@ -88,19 +90,33 @@ export class MedicalScheduleService {
       if (!schedules || schedules.length === 0) return [];
 
       const dailySchedule = schedules.find(s => s.dayOfWeek === dayOfWeek);
+      
       if (!dailySchedule || !dailySchedule.slots || dailySchedule.slots.length === 0) {
         return [];
       }
 
       // 4. Filtrado eficiente: Convierto bookedAppointments a Set para búsquedas O(1)
+      const finalAvailableSlots: string[] = [];
       const bookedSet = new Set(bookedAppointments);
 
-      return dailySchedule.slots
-        .map(slot => slot.start)
-        .filter(time => {
-          const formattedSlotTime = time.substring(0, 5);
-          return !bookedSet.has(formattedSlotTime);
-        });
+      dailySchedule.slots.forEach(range => {
+        let current = this.customeValidatorService.timeToMinutes(range.start);
+        const end = this.customeValidatorService.timeToMinutes(range.end);
+
+        // Recorro los slots en intervalos definidos
+        while (current + TIME_SLOT_INTERVAL_MINUTES <= end) {
+          const timeString = this.customeValidatorService.minutesToTime(current);
+
+          // Agrego solo si no está reservado
+          if (!bookedSet.has(timeString)) {
+            finalAvailableSlots.push(timeString);
+          }
+
+          current += TIME_SLOT_INTERVAL_MINUTES;
+        }
+      });
+
+      return finalAvailableSlots;
     }
     catch (error) {
       console.error('[MedicalScheduleService] Error: ', error);

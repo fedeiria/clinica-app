@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { Role } from '../../../../shared/models/enums/role/role';
+import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { UserService } from '../../../../core/services/user/user-service';
 import { StorageService } from '../../../../core/services/storage/storage-service';
 import { ModalService } from '../../../../core/services/modals/modal-service';
@@ -17,6 +17,9 @@ export class Profile implements OnInit {
 
   // Enum Role para usar en la plantilla
   public readonly Role = Role;
+
+  // Controla la visibilidad del modal de historia clinica
+  public showClinicalHistoryModal: boolean = false;
 
   // Controla la visibilidad del modal de horarios de trabajo
   public showWorkSchedulesModal = false;
@@ -35,7 +38,13 @@ export class Profile implements OnInit {
     this.user$ = this.userService.currentUser$;
   }
   
-  async onFileSelected(event: any, userId: string) {
+  /**
+   * Maneja la seleccion de un archivo para actualizar la foto de perfil
+   * @param event evento de seleccion de archivo
+   * @param userId ID del usuario
+   * @returns Promise<void>
+   */
+  async onFileSelected(event: any, userId: string): Promise<void> {
     const file = event.target.files[0];
     if (!file) return;
 
