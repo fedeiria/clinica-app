@@ -223,7 +223,7 @@ export class UserManagement implements OnInit {
     }));
 
     // Nombre del archivo con fecha y hora + extension .xlsx
-    const fileName = `Listado_Usuarios_${this.getCurrentDateFormatted()}.xlsx`
+    const fileName = `Listado_Usuarios_${this.getCurrentDateFormatted()}`
 
     // Exporto usando el servicio de Excel
     this.excelService.exportAsExcelFile(dataForExport, fileName, 'Usuarios');

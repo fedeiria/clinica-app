@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { FormsModule } from '@angular/forms';
+import { BaseChartDirective } from 'ng2-charts';
 
 import { DashboardRoutingModule } from './dashboard-routing-module';
 import { Dashboard } from './dashboard';
@@ -23,13 +24,14 @@ import { Statistics } from './pages/statistics/statistics';
     UserManagement
   ],
   imports: [
+    BaseChartDirective,
     CommonModule,
     DashboardRoutingModule,
-    GenrePipe,
     DniPipe,
     FormsModule,
+    GenrePipe,
     NgxPaginationModule,
     SharedModule
-]
+  ]
 })
 export class DashboardModule { }

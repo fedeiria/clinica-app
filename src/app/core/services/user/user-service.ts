@@ -9,6 +9,8 @@ import { IRegisterData } from '../../../shared/models/interfaces/register/iregis
 import { IPatientRegisterData } from '../../../shared/models/interfaces/register/ipatient-register-data';
 import { ISpecialistRegisterData } from '../../../shared/models/interfaces/register/ispecialist-register-data';
 import { IDatabaseUserInsert } from '../../../shared/models/interfaces/user/idatabase-user-insert';
+import { ISpecialtyCount } from '../../../shared/models/interfaces/statistics/ispecialty-count';
+
 
 @Injectable({
   providedIn: 'root',
@@ -175,6 +177,34 @@ export class UserService {
     }
 
     return data.map(item => this.mapToIUser(item));
+  }
+
+  /**
+   * Obtiene la cantidad de medicos agrupados por especialidad
+   * @returns Promise<SpecialtyCount[]> array con especialidad y cantidad
+   */
+  public async getSpecialistsCountBySpecialty(): Promise<ISpecialtyCount[]> {
+    const { data, error } = await this.supabaseService.client
+      .from('users')
+      .select('medical_specialty')
+      .eq('role_id', 2)
+      .not('medical_specialty', 'is', null);
+
+    if (error) throw new Error('[UserService] Error en conteo: ' + error.message);
+    if (!data?.length) return [];
+
+    // Contamos cada ocurrencia de especialidad en los arrays de médicos
+    const counts = data.reduce((acc, item) => {
+      const specialties = item.medical_specialty as string[];
+      if (Array.isArray(specialties)) {
+        specialties.forEach(s => acc[s] = (acc[s] || 0) + 1);
+      }
+      return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(counts)
+      .map(([specialty, count]) => ({ specialty, count }))
+      .sort((a, b) => b.count - a.count);
   }
 
   /**

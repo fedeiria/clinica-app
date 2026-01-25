@@ -1,1 +1,88 @@
-<p>statistics works!</p>
+<div class="container py-4">
+  <div class="row mb-4">
+    <div class="col">
+      <h2 class="fw-bold text-dark mb-1">Estadísticas de la Clínica</h2>
+      <p class="text-muted">Análisis detallado de turnos, especialidades y demanda.</p>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="d-flex flex-column align-items-center justify-content-center py-5">
+      <div class="spinner-border text-primary mb-3" role="status"></div>
+      <span class="text-primary fw-bold">Procesando datos estadísticos...</span>
+    </div>
+  } 
+  @else {
+    <div class="row g-4">
+      
+      <div class="col-12 col-xl-8">
+        <div class="card stat-card shadow-sm border-0 h-100">
+          <div class="card-body">
+            <h5 class="card-title fw-bold mb-4">
+              <i class="bi bi-graph-up text-primary me-2"></i>Tendencia de Turnos Diarios
+            </h5>
+            <div class="chart-container">
+              <canvas baseChart 
+                [data]="dayChartData" 
+                [options]="chartOptions" 
+                [type]="'line'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="card stat-card shadow-sm border-0 h-100">
+          <div class="card-body">
+            <h5 class="card-title fw-bold mb-4">
+              <i class="bi bi-pie-chart-fill text-purple me-2"></i>Distribución por Especialidad
+            </h5>
+            <div class="chart-container">
+              <canvas baseChart 
+                [data]="specialtyChartData" 
+                [options]="chartOptions" 
+                [type]="'pie'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-6">
+        <div class="card stat-card shadow-sm border-0 h-100">
+          <div class="card-body">
+            <h5 class="card-title fw-bold mb-4">
+              <i class="bi bi-people-fill text-success me-2"></i>Pacientes por Especialidad
+            </h5>
+            <div class="chart-container">
+              <canvas baseChart 
+                [data]="patientsBySpecialtyChartData" 
+                [options]="chartOptions" 
+                [type]="'bar'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-6">
+        <div class="card stat-card shadow-sm border-0 h-100">
+          <div class="card-body">
+            <h5 class="card-title fw-bold mb-4">
+              <i class="bi bi-person-badge-fill text-info me-2"></i>Staff Médico por Especialidad
+            </h5>
+            <div class="chart-container">
+              <canvas baseChart 
+                [data]="specialistsBySpecialtyChartData" 
+                [options]="doughnutOptions" 
+                [type]="'doughnut'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

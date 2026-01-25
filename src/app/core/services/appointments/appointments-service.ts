@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { IAppointmentData } from '../../../shared/models/interfaces/appointment/iappointment-data';
 import { AppointmentStatus } from '../../../shared/models/enums/appointment/appointment-status';
+import { ISpecialtyCount } from '../../../shared/models/interfaces/statistics/ispecialty-count';
 
 @Injectable({
   providedIn: 'root',
@@ -104,6 +105,33 @@ export class AppointmentsService {
     }
     
     return this.mapToIAppointments(data);
+  }
+
+  /**
+   * Obtiene la cantidad de pacientes por especialidad
+   * @returns Promise<SpecialtyCount[]> array con la especialidad y el conteo
+   */
+  public async getPatientsCountBySpecialty(): Promise<ISpecialtyCount[]> {
+    const { data, error } = await this.supabaseService.client
+      .from(this.APPOINTMENTS_TABLE)
+      .select('specialty, patient_id')
+      .not('specialty', 'is', null);
+
+    if (error) throw new Error('[AppointmentService] Error en conteo: ' + error.message);
+    if (!data?.length) return [];
+
+    // Uso reduce para agrupar por especialidad y Sets para IDs únicos
+    const specialtyMap = data.reduce((acc, item) => {
+      const { specialty, patient_id } = item;
+      if (!acc[specialty]) acc[specialty] = new Set<string>();
+      acc[specialty].add(patient_id);
+      return acc;
+    }, {} as Record<string, Set<string>>);
+
+    // Convierto a ISpecialtyCount[] directamente
+    return Object.entries(specialtyMap)
+      .map(([specialty, patientSet]) => ({ specialty, count: patientSet.size }))
+      .sort((a, b) => b.count - a.count);
   }
 
   /**
