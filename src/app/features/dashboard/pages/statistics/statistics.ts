@@ -177,7 +177,7 @@ export class Statistics implements OnInit {
       labels: labels,
       datasets: [{
         data: Object.values(specialtyCounts),
-        // Usamos los colores de la paleta según el índice
+        // Uso los colores de la paleta según el índice
         backgroundColor: labels.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]),
         borderColor: '#ffffff',
         borderWidth: 2
@@ -250,7 +250,7 @@ export class Statistics implements OnInit {
       datasets: [{
         label: 'Pacientes por Especialidad',
         data: patientsCount.map(item => item.count),
-        // Mapeamos cada barra a un color de la paleta fija
+        // Mapeo cada barra a un color de la paleta fija
         backgroundColor: patientsCount.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]),
         borderRadius: 5, // Un toque estético para redondear las puntas de las barras
       }]

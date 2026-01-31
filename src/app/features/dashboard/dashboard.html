@@ -23,42 +23,51 @@
 
                 <!-- Seccion Mi Perfil -->
                 <li class="nav-item">
-                    <a class="nav-link link-dark d-flex align-items-center" 
-                       [routerLink]="['profile']" 
-                       routerLinkActive="active">
+                    <a class="nav-link link-dark d-flex align-items-center" [routerLink]="['profile']" routerLinkActive="active">
                         <i class="bi bi-person-fill me-2"></i> Mi Perfil
                     </a>
                 </li>
 
                 @if (user.roleName === Role.ADMINISTRADOR) {
-
-                    <!-- Seccion Gestion de Usuarios -->
+                    <!-- Sub-menu -->
                     <li class="nav-item">
-                        <a class="nav-link link-dark d-flex align-items-center" 
-                           [routerLink]="['user-management']" 
-                           routerLinkActive="active">
-                            <i class="bi bi-people-fill me-2"></i> Gestión de Usuarios
+                        <a class="nav-link link-dark d-flex align-items-center justify-content-between cursor-pointer" (click)="toggleAdminMenu()" [class.admin-active]="isAdminMenuOpen">
+                            <span>
+                                <i class="bi-grid-1x2-fill"></i> Administración
+                            </span>
+                            <i class="bi bi-chevron-down small transition-icon" [style.transform]="isAdminMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)'"></i>
                         </a>
+
+                        <div class="collapse ps-3" [class.show]="isAdminMenuOpen">
+                            <ul class="nav flex-column border-start ms-2">
+                                <li class="nav-item">
+                                    <a class="nav-link link-dark d-flex align-items-center" [routerLink]="['user-management']" routerLinkActive="active">
+                                        <i class="bi bi-people-fill me-2 small"></i> Gestión de Usuarios
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link link-dark d-flex align-items-center" [routerLink]="['settings']" routerLinkActive="active">
+                                        <i class="bi bi-gear-fill me-2 small"></i> Ajustes del sistema
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
-                    <!-- Seccion Estadisticas -->
+
+                    <!-- Estadisticas -->
                     <li class="nav-item">
-                        <a class="nav-link link-dark d-flex align-items-center" 
-                           [routerLink]="['statistics']" 
-                           routerLinkActive="active">
-                            <i class="bi bi-bar-chart-line-fill me-2"></i> Estadisticas
+                        <a class="nav-link link-dark d-flex align-items-center" [routerLink]="['statistics']" routerLinkActive="active">
+                            <i class="bi bi-bar-chart-line-fill me-2 small"></i> Estadísticas
                         </a>
                     </li>
                 }
 
                 <!-- Seccion Mis Turnos -->
                 <li class="nav-item">
-                    <a class="nav-link link-dark d-flex align-items-center" 
-                       [routerLink]="['appointments']" 
-                       routerLinkActive="active">
+                    <a class="nav-link link-dark d-flex align-items-center" [routerLink]="['appointments']" routerLinkActive="active">
                         <i class="bi bi-calendar-check-fill me-2"></i> Mis Turnos
                     </a>
                 </li>
-
             </ul>
 
             <!-- Boton Logout -->

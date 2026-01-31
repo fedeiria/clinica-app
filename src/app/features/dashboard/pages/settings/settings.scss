@@ -1,0 +1,37 @@
+.nav-pills {
+  background-color: #eee; // Un gris ligeramente más oscuro para el contenedor
+  padding: 0.4rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+
+  .nav-link {
+    color: #6c757d;
+    border-radius: 0.5rem; // Mantenemos la consistencia del sidebar
+    transition: all 0.3s ease;
+    border: none;
+    font-weight: 500;
+
+    // Estado cuando NO está seleccionado
+    &:hover:not(.active) {
+      background-color: rgba(255, 255, 255, 0.5);
+      color: #0d6efd;
+    }
+
+    // EL CAMBIO: Botón seleccionado en Blanco
+    &.active {
+      background-color: #ffffff !important; 
+      color: #0d6efd !important; // Texto en azul para resaltar sobre el blanco
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08); // Sombra suave para dar elevación
+      
+      i {
+        color: #0d6efd !important;
+      }
+    }
+  }
+}
+
+// Contenedor de las secciones
+.settings-container {
+  max-width: 1200px; // Evita que el contenido se disperse en monitores ultra-wide
+  margin: 0 auto;
+}

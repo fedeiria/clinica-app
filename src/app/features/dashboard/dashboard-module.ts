@@ -13,6 +13,7 @@ import { DniPipe } from "../../shared/pipes/dni/dni-pipe";
 import { SharedModule } from "../../shared/shared-module";
 import { Appointments } from './pages/appointments/appointments';
 import { Statistics } from './pages/statistics/statistics';
+import { Settings } from './pages/settings/settings';
 
 
 @NgModule({
@@ -20,6 +21,7 @@ import { Statistics } from './pages/statistics/statistics';
     Appointments,
     Dashboard,
     Profile,
+    Settings,
     Statistics,
     UserManagement
   ],

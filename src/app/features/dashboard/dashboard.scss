@@ -1,5 +1,6 @@
 // Reseteo global para evitar el scroll del navegador
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   height: 100vh !important;
@@ -14,6 +15,14 @@ html, body {
   overflow: hidden; // El contenedor padre no debe scrollear
 }
 
+.admin-active {
+  background-color: rgba(13, 110, 253, 0.08) !important; // Un poco más visible
+  border-left: 4px solid #0d6efd; // Línea indicadora más firme
+  border-radius: 0 8px 8px 0;
+  color: #0d6efd !important; // El texto también cambia a azul
+  font-weight: 600;
+}
+
 .sidebar {
   width: 280px;
   min-width: 280px;
@@ -21,43 +30,80 @@ html, body {
   overflow-y: auto;
   background-color: #fff;
   border-right: 1px solid #dee2e6;
-  flex-shrink: 0; // Evita que el contenido lo aplaste
+  flex-shrink: 0;
 
   .nav-link {
     color: #495057;
     cursor: pointer;
     padding: 0.75rem 1rem;
     margin-bottom: 0.5rem;
-    border-radius: 0.5rem;
-    transition: background-color 0.2s, color 0.2s;
+    border-radius: 0.5rem; // Mismo radio para todos
+    transition: all 0.2s ease;
 
-    &:hover {
-      background-color: #f7dddd;
-      color: #dc3545;
+    // Hover estándar (para items NO seleccionados)
+    &:hover:not(.active) {
+      background-color: #f8f9fa !important;
+      color: #0d6efd !important;
     }
 
+    // Estado Activo (Fijo)
     &.active {
-      background-color: #dc3545;
-      color: white !important; 
+      background-color: #dc3545 !important;
+      color: white !important;
       font-weight: 600;
 
       .bi {
         color: white !important;
       }
+
+      // Evita que el hover "blanquee" la opción seleccionada
+      &:hover {
+        background-color: #c82333 !important; // Un rojo un poco más oscuro para el feedback
+        color: white !important;
+      }
     }
   }
 
-  // Estilo para el botón de cerrar sesión al final
-  .mt-auto {
-    margin-top: auto;
+  // Estilos específicos para el submenú de Administración
+  .collapse.show {
+    display: block;
+    margin-bottom: 1rem;
+    padding: 0 0.75rem; // Espaciado interno para que el radio del hover no toque los bordes
+
+    .nav-link {
+      font-size: 0.85rem;
+      padding-left: 2.5rem; 
+      margin-bottom: 4px;
+      border-radius: 0.5rem;
+      border-left: none;
+      margin-left: 0; 
+      
+      // Aseguro que el hover del submenu sea el mismo gris
+      &:hover {
+        background-color: #f8f9fa !important;
+        color: #0d6efd !important;
+      }
+
+      // Estilo cuando el ítem del submenu está activo
+      &.active {
+        background-color: #dc3545 !important;
+        color: white !important;
+      }
+    }
   }
+}
+
+// Fuera de los bloques para que funcione en cualquier parte
+.transition-icon {
+  transition: transform 0.3s ease;
+  display: inline-block; // Asegura que la rotación sea fluida
 }
 
 .content-area {
   flex-grow: 1;
-  height: 100vh; // Altura fija
-  overflow-y: auto !important; // UNICA barra de scroll permitida
+  height: 100vh;
+  overflow-y: auto !important;
   overflow-x: hidden;
-  background-color: rgba(233, 236, 239, 0.2);
-  width: 100%; 
+  background-color: #f8f9fc; // Un gris azulado muy claro, estilo "Admin Dashboard"
+  width: 100%;
 }
