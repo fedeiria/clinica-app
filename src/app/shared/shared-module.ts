@@ -15,6 +15,7 @@ import { NewClinicalHistory } from './components/modals/new-clinical-history/new
 import { NewClinicalReview } from './components/modals/new-clinical-review/new-clinical-review';
 import { ClinicalHistory } from './components/modals/clinical-history/clinical-history';
 import { ClinicalHistoryDetail } from './components/modals/clinical-history-detail/clinical-history-detail';
+import { EditProfile } from './components/modals/edit-profile/edit-profile';
 
 
 @NgModule({
@@ -22,6 +23,7 @@ import { ClinicalHistoryDetail } from './components/modals/clinical-history-deta
     AppointmentReason,
     ClinicalHistory,
     ClinicalHistoryDetail,
+    EditProfile,
     MedicalWorksSchedule,
     NewAppointment,
     NewClinicalHistory,
@@ -42,6 +44,7 @@ import { ClinicalHistoryDetail } from './components/modals/clinical-history-deta
     AppointmentReason,
     ClinicalHistory,
     ClinicalHistoryDetail,
+    EditProfile,
     MedicalWorksSchedule,
     NewAppointment,
     NewClinicalHistory,

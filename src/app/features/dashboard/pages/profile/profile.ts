@@ -18,6 +18,8 @@ export class Profile implements OnInit {
   // Enum Role para usar en la plantilla
   public readonly Role = Role;
 
+  public isEditingProfile: boolean = false;
+
   // Controla la visibilidad del modal de historia clinica
   public showClinicalHistoryModal: boolean = false;
 
@@ -90,5 +92,22 @@ export class Profile implements OnInit {
         showConfirmButton: true
       });
     }
+  }
+
+  /**
+   * Abre el modal de edición
+   */
+  public openEditModal(): void {
+    this.isEditingProfile = true;
+  }
+
+  /**
+   * Se ejecuta cuando el modal emite el evento 'profileUpdated'
+   */
+  public async handleProfileUpdate(): Promise<void> {
+    this.isEditingProfile = false;
+    
+    // Refresco el perfil del usuario para mostrar los cambios actualizados
+    await this.userService.refreshCurrentUser();
   }
 }

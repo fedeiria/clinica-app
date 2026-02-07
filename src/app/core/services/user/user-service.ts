@@ -93,6 +93,57 @@ export class UserService {
   }
 
   /**
+   * Actualiza el perfil del usuario en la tabla 'users' de Supabase.
+   * @param uid El ID del usuario a actualizar
+   * @param updatedData Los datos actualizados del perfil del usuario
+   * @returns Promise<void>
+   */
+  public async updateUserProfile(uid: string, updatedData: Partial<IUserProfile>): Promise<void> {
+    try {
+      // 1. Diccionario de traducción: [Key en Angular] : [Columna en Supabase]
+      const columnMap: { [key in keyof Partial<IUserProfile>]: keyof IDatabaseUserInsert } = {
+        name: 'name',
+        surname: 'surname',
+        dni: 'dni',
+        dateOfBirth: 'date_of_birth',
+        genre: 'genre',
+        email: 'email',
+        enabled: 'enabled',
+        profileImage: 'profile_image',
+        medicalCoverage: 'medical_coverage',
+        medicalSpecialty: 'medical_specialty',
+        specialistApprovedByAdmin: 'specialist_approved_by_admin'
+      };
+
+      // 2. Construcción dinámica del Payload
+      const updatePayload: Partial<IDatabaseUserInsert> = {};
+
+      (Object.keys(updatedData) as Array<keyof IUserProfile>).forEach(key => {
+        const dbColumn = columnMap[key];
+        if (dbColumn) {
+          // Asigno el valor al payload usando el nombre de columna correcto
+          (updatePayload as any)[dbColumn] = updatedData[key];
+        }
+      });
+
+      // Si no hay campos para actualizar, salgo para ahorrar una petición
+      if (Object.keys(updatePayload).length === 0) return;
+
+      // 3. Petición a Supabase
+      const { error } = await this.supabaseService.client
+        .from(this.USERS_TABLE)
+        .update(updatePayload)
+        .eq('id', uid);
+
+      if (error) throw error;
+    }
+    catch (error) {
+      console.error(`[UserService] Error al actualizar perfil para UID ${uid}: `, error);
+      throw error;
+    }
+  }
+
+  /**
    * Actualiza la imagen de perfil del usuario en la tabla 'public.users'
    * @param uid ID del usuario a actualizar
    * @param imageUrl Imagen de perfil a actualizar
@@ -123,7 +174,7 @@ export class UserService {
       throw new Error(`Error al obtener el perfil del usuario: ${error?.message || 'Perfil no encontrado'}`);
     }
 
-    return this.mapToIUser(profile);
+    return this.mapToIUserProfile(profile);
   }
 
   /**
@@ -140,7 +191,7 @@ export class UserService {
       throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
     }
 
-    return data.map(item => this.mapToIUser(item));
+    return data.map(item => this.mapToIUserProfile(item));
   }
 
   /**
@@ -158,7 +209,7 @@ export class UserService {
       throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
     }
 
-    return data.map(item => this.mapToIUser(item));
+    return data.map(item => this.mapToIUserProfile(item));
   }
 
   /**
@@ -176,7 +227,7 @@ export class UserService {
       throw new Error(`Error al cargar todos los usuarios: ${error.message}`);
     }
 
-    return data.map(item => this.mapToIUser(item));
+    return data.map(item => this.mapToIUserProfile(item));
   }
 
   /**
@@ -242,7 +293,7 @@ export class UserService {
       console.error('[UserService]: Error al actualizar el campo enabled en la tabla users');
       return false;
     }
-    
+
     return true;
   }
 
@@ -268,23 +319,22 @@ export class UserService {
   /**
    * Mapea el resultado del JOIN de Supabase a la interfaz IUser
    * @param profile Informacion del perfil del usuario
-   * @param isEmailVerified true / false para verificar el email
    * @returns Objeto con los datos del usuario
    */
-  private mapToIUser(profile: any): IUserProfile {
+  private mapToIUserProfile(profile: any): IUserProfile {
     const user: IUserProfile = {
-      id: profile.id,
-      name: profile.name,
-      surname: profile.surname,
-      dni: profile.dni,
-      email: profile.email,
-      dateOfBirth: profile.date_of_birth,
-      genre: profile.genre,
-      enabled: profile.enabled,
-      roleId: profile.role_id,
+      id: profile.id || '',
+      name: profile.name || '',
+      surname: profile.surname || '',
+      dni: profile.dni || '',
+      email: profile.email || '',
+      dateOfBirth: profile.date_of_birth || '',
+      genre: profile.genre || '',
+      enabled: profile.enabled || false,
+      roleId: profile.role_id || 0,
       roleName: profile.role.name as Role,
       createdAt: new Date(profile.created_at),
-      profileImage: profile.profile_image
+      profileImage: profile.profile_image || '',
     };
 
     // Asignación de campos específicos por rol
@@ -331,9 +381,40 @@ export class UserService {
   /**
    * Obtiene el valor actual del perfil del usuario.
    * @returns IUserProfile | null
-   * */
+   */
   public getCurrentUserValue(): IUserProfile | null {
     return this.userSubject.value;
+  }
+
+  /**
+   * Recarga los datos del usuario desde la base de datos y actualiza el stream.
+   * @returns Promise<void>
+   */
+  public async refreshCurrentUser(): Promise<void> {
+    const uid = this.userSubject.value?.id;
+    if (!uid) return;
+
+    try {
+      const { data, error } = await this.supabaseService.client
+        .from(this.USERS_TABLE)
+        .select(`*, role:role_id ( name )`)
+        .eq('id', uid);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const updatedProfile = this.mapToIUserProfile(data[0]);
+
+        // Notifico a todos los observables .currentUser$
+        this.userSubject.next(updatedProfile);
+      }
+      else {
+        console.warn(`[UserService] No se encontró el usuario con ID: ${uid}`);
+      }
+    }
+    catch (error) {
+      console.error("Error al refrescar usuario: ", error);
+    }
   }
 
   /**

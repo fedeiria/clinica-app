@@ -1,0 +1,50 @@
+<div class="modal-header border-0 pb-0">
+    <h5 class="modal-title fw-bold text-primary">
+        <i class="bi bi-shield-plus me-2"></i>Actualizar Cobertura Médica
+    </h5>
+
+    <!-- Botón de cierre del modal -->
+    <button type="button" class="btn-close" (click)="close.emit()" [disabled]="isLoading"></button>
+</div>
+
+<div class="modal-body py-4">
+    <form [formGroup]="editForm" (ngSubmit)="onSave()">
+        <p class="text-muted small mb-4">
+            Selecciona tu obra social o prepaga actual. Si no figura en la lista, elige "Otra".
+        </p>
+
+        <div class="mb-3">
+            <label class="form-label small fw-bold">Cobertura Médica</label>
+            <select formControlName="medicalCoverage" class="form-select border-primary-subtle py-2">
+                <option value="" disabled>Seleccione una opción</option>
+                @for (option of medicalCoverageList; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                }
+            </select>
+        </div>
+
+        <!-- Campo adicional para ingresar el nombre de la cobertura si se selecciona "Otra" -->
+        @if (editForm.get('medicalCoverage')?.value === OTHER_COVERAGE_KEY) {
+            <div class="mb-3 animate__animated animate__fadeIn">
+                <label class="form-label small fw-bold">Nombre de la Cobertura</label>
+                <input type="text" formControlName="otherMedicalCoverage" class="form-control border-primary-subtle" placeholder="Ingrese el nombre de su prepaga">
+            </div>
+        }
+
+        <div class="d-flex gap-2 justify-content-end mt-4">
+
+            <!-- Botón de cancelar, deshabilitado mientras se carga -->
+            <button type="button" class="btn btn-light px-4" (click)="close.emit()" [disabled]="isLoading">
+                Cancelar
+            </button>
+
+            <!-- Botón de guardar, deshabilitado si el formulario es inválido o mientras se carga -->
+            <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm" [disabled]="editForm.invalid || isLoading">
+                @if (isLoading) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                Actualizar
+            </button>
+        </div>
+    </form>
+</div>

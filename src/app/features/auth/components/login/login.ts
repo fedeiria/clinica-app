@@ -6,7 +6,6 @@ import { ReCaptchaV3Service } from 'ng-recaptcha';
 import { Role } from '../../../../shared/models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
-import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { ClinicalParamsService } from '../../../../core/services/clinical-params/clinical-params-service';
 import { RecaptchaService } from '../../../../core/services/recaptcha/recaptcha-service';
@@ -71,9 +70,7 @@ export class Login implements OnDestroy, OnInit {
       }
 
       // Llamo a authService para obtener el usuario autenticado
-      const user: IUserProfile = await this.authService.signIn(this.email.value, this.password.value);
-      console.log(user);
-      
+      await this.authService.signIn(this.email.value, this.password.value);
       this.router.navigate(['/dashboard']);
     }
     catch (error: any) {

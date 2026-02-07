@@ -7,7 +7,9 @@
                         <h2 class="fw-bold text-dark mb-1">Mi Perfil</h2>
                         <p class="text-secondary mb-0">Gestión de cuenta y datos personales</p>
                     </div>
-                    <button class="btn btn-outline-primary px-4 py-2 fw-bold shadow-sm">
+                    
+                    <!-- Botón para abrir el modal de edición de perfil -->
+                    <button (click)="openEditModal()" class="btn btn-outline-primary px-4 py-2 fw-bold shadow-sm">
                         <i class="bi bi-pencil-square me-2"></i> Editar Perfil
                     </button>
                 </div>
@@ -124,6 +126,17 @@
         <!-- Muestro el modal de historia clinica -->
         @if (showClinicalHistoryModal) {
             <app-clinical-history [patientId]="user.id" (close)="showClinicalHistoryModal = false" />
+        }
+        <!-- Modal para editar el perfil -->
+        @if (isEditingProfile) {
+            <div class="modal d-block show" style="background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content shadow-lg border-0">
+                        <app-edit-profile [user]="user" (close)="isEditingProfile = false" (profileUpdated)="handleProfileUpdate()">
+                        </app-edit-profile>
+                    </div>
+                </div>
+            </div>
         }
     }
 </div>
