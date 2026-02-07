@@ -37,6 +37,10 @@ const routes: Routes = [
           { 
             path: 'logs', 
             loadComponent: () => import('./pages/settings/logs/logs').then(c => c.Logs) 
+          },
+          {
+            path: 'misc',
+            loadComponent: () => import('./pages/settings/misc/misc').then(c => c.Misc)
           }
         ]
       },

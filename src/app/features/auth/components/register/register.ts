@@ -12,6 +12,8 @@ import { ModalService } from '../../../../core/services/modals/modal-service';
 import { OTHER_COVERAGE_KEY } from '../../../../shared/models/constants/special-keys';
 import { IDropdownSelectOption } from '../../../../shared/models/interfaces/dropdown-select/idropdown-select-option';
 import { MEDICAL_COVERAGES_OPTIONS } from '../../../../shared/models/constants/formatted-options-keys';
+import { RecaptchaService } from '../../../../core/services/recaptcha/recaptcha-service';
+import { ClinicalParamsService } from '../../../../core/services/clinical-params/clinical-params-service';
 
 @Component({
   selector: 'app-register',
@@ -23,6 +25,9 @@ export class Register {
 
   // Spinner
   public isLoading: boolean = false;
+
+  // Recaptcha
+  public isRecaptchaEnabled: boolean = true;
 
   // Roles
   public Role = Role;
@@ -43,12 +48,17 @@ export class Register {
   // Propiedad para trackear validaciones
   public registerForm!: FormGroup;
 
-  constructor(private authService: AuthService, private customValidatorService: CustomValidatorService, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
+  constructor(private authService: AuthService, private clinicalParamsService: ClinicalParamsService, private customValidatorService: CustomValidatorService, private cdr: ChangeDetectorRef, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaService: RecaptchaService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
 
   ngOnInit(): void {
     this.initForm();
-    this.resetConditionalControls();
-    this.setupMedicalCoverageSubscription();
+
+    setTimeout(() => {
+      this.resetConditionalControls();
+      this.setupMedicalCoverageSubscription();
+    });
+    
+    this.initializeRecaptchaConfig();
   }
 
   // Define la estructura base del formulario
@@ -90,7 +100,7 @@ export class Register {
       }),
 
       // Imagen de perfil
-      profileImage: [null, [Validators.required]],
+      profileImage: this.formBuilder.control<string | null>(null, [Validators.required]),
 
       // Datos de Paciente
       medicalCoverage: this.formBuilder.control('', {
@@ -233,7 +243,7 @@ export class Register {
 
     // Reseteo y limpio validadores de campos específicos
     medicalCoverageControl?.clearValidators();
-    medicalCoverageControl?.reset(null);
+    medicalCoverageControl?.reset('');
 
     // Ajusto el validador de Fecha de Nacimiento
     const minAge = this.MIN_AGE_PATIENT
@@ -356,6 +366,35 @@ export class Register {
   }
 
   /**
+   * Consulta la configuración de la clínica y ajusta la visibilidad del reCAPTCHA
+   */
+  private async initializeRecaptchaConfig(): Promise<void> {
+    try {
+      const config = await this.clinicalParamsService.getClinicConfig();
+      this.isRecaptchaEnabled = config?.recaptcha_enabled ?? true;
+
+      // Sincronizo el badge visual con la configuración obtenida
+      await this.recaptchaService.updateRecaptchaVisibility(this.isRecaptchaEnabled);
+    }
+    catch (error) {
+      console.error('[Register] Error al cargar configuración de reCAPTCHA: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'No se pudo cargar la configuración de seguridad. Por favor, recargue la página e inténtelo nuevamente.',
+        showConfirmButton: true
+      });
+
+      // Fallback de seguridad: habilitado por defecto si falla la red
+      this.isRecaptchaEnabled = true;
+    }
+    finally {
+      await this.recaptchaService.updateRecaptchaVisibility(this.isRecaptchaEnabled);
+      this.cdr.detectChanges();
+    }
+  }
+
+  /**
    * Maneja los errores emitidos por el componente ng-recaptcha
    */
   public handleRecaptchaError(error: any): void {
@@ -379,46 +418,46 @@ export class Register {
 
   // GETTERS
   get name(): FormControl<string> {
-    return this.registerForm.get('name') as FormControl<string>;
+    return (this.registerForm?.get('name') as FormControl) ?? new FormControl('');
   }
 
   get surname(): FormControl<string> {
-    return this.registerForm.get('surname') as FormControl<string>;
+    return (this.registerForm?.get('surname') as FormControl<string>) ?? new FormControl('');
   }
 
   get dateOfBirth(): FormControl<string | null> {
-    return this.registerForm.get('dateOfBirth') as FormControl<string | null>;
+    return (this.registerForm?.get('dateOfBirth') as FormControl<string | null>) ?? new FormControl(null);
   }
 
   get dni(): FormControl<string | null> {
-    return this.registerForm.get('dni') as FormControl<string | null>;
+    return (this.registerForm?.get('dni') as FormControl<string | null>) ?? new FormControl(null);
   }
 
   get genre(): FormControl<string> {
-    return this.registerForm.get('genre') as FormControl<string>;
+    return (this.registerForm?.get('genre') as FormControl<string>) ?? new FormControl('');
   }
 
   get email(): FormControl<string> {
-    return this.registerForm.get('email') as FormControl<string>;
+    return (this.registerForm?.get('email') as FormControl) ?? new FormControl('');
   }
 
   get password(): FormControl<string> {
-    return this.registerForm.get('password') as FormControl<string>;
+    return (this.registerForm?.get('password') as FormControl<string>) ?? new FormControl('');
   }
 
   get repeatPassword(): FormControl<string> {
-    return this.registerForm.get('repeatPassword') as FormControl<string>;
+    return (this.registerForm?.get('repeatPassword') as FormControl<string>) ?? new FormControl('');
   }
 
   get medicalCoverage(): FormControl<string> {
-    return this.registerForm.get('medicalCoverage') as FormControl<string>;
+    return (this.registerForm?.get('medicalCoverage') as FormControl<string>) ?? new FormControl('');
   }
 
   get otherMedicalCoverage(): FormControl<string> {
-    return this.registerForm.get('otherMedicalCoverage') as FormControl<string>;
+    return (this.registerForm?.get('otherMedicalCoverage') as FormControl<string>) ?? new FormControl('');
   }
 
   get profileImage(): FormControl {
-    return this.registerForm.get('profileImage') as FormControl;
+    return (this.registerForm?.get('profileImage') as FormControl) ?? new FormControl(null);
   }
 }

@@ -1,1 +1,103 @@
-<p>operating-params works!</p>
+<div class="p-4">
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-4">
+            <h5 class="card-title mb-4 fw-bold text-primary">
+                <i class="bi bi-clock-history me-2"></i> Horarios de la Clínica
+            </h5>
+            
+            <!-- Formulario -->
+            <form [formGroup]="configForm" (ngSubmit)="saveConfig()">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">Hora de Apertura</label>
+                        <input type="time" formControlName="opening_time" class="form-control border-0 bg-light py-2">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">Hora de Cierre</label>
+                        <input type="time" formControlName="closing_time" class="form-control border-0 bg-light py-2">
+                    </div>
+
+                    <!-- Duración de Turnos -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted">Duración de Turnos (min)</label>
+                        <select formControlName="appointment_duration_minutes" class="form-select border-0 bg-light py-2">
+                            <option [value]="15">15 minutos</option>
+                            <option [value]="30">30 minutos</option>
+                            <option [value]="45">45 minutos</option>
+                            <option [value]="60">1 hora</option>
+                        </select>
+                    </div>
+
+                    <!-- Límite de Agenda -->
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted">Límite de Agenda (días a futuro)</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control border-0 bg-light-subtle shadow-sm py-2" formControlName="max_appointment_days" placeholder="Ej: 30" min="1" max="180">
+                            <span class="input-group-text border-0 bg-light-subtle shadow-sm text-muted">días</span>
+                        </div>
+                        @if (configForm.get('max_appointment_days')?.invalid && configForm.get('max_appointment_days')?.touched) {
+                            <div class="text-danger small mt-1">
+                                @if (configForm.get('max_appointment_days')?.hasError('required')) {
+                                    <span>El límite es obligatorio.</span>
+                                }
+                                @if (configForm.get('max_appointment_days')?.hasError('min')) {
+                                    <span>El valor mínimo es 1 día.</span>
+                                }
+                                @if (configForm.get('max_appointment_days')?.hasError('max')) {
+                                    <span>El valor máximo es 180 días (6 meses).</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Días de Atención -->
+                    <div class="col-12 mt-4">
+                        <label class="form-label small fw-bold text-muted mb-3 d-block">Días de Atención</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @for (day of weekDays; track day.value) {
+                                <div class="flex-grow-1">
+                                    <input type="checkbox" class="btn-check" [id]="'day-' + day.value" [checked]="isDaySelected(day.value)" (change)="toggleDay(day.value)">
+                                    
+                                    <label class="btn w-100 shadow-sm py-2 fw-bold transition-all" [for]="'day-' + day.value"
+                                        [ngClass]="{
+                                            'btn-primary text-white': isDaySelected(day.value),
+                                            'btn-light text-muted border': !isDaySelected(day.value)
+                                        }">
+                                        {{ day.label }}
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-4 d-flex align-items-center justify-content-between">
+    
+                        <!-- Información de última modificación -->
+                        <div class="text-muted small">
+                            @if (lastUpdate) {
+                                <span class="d-flex align-items-center">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Última modificación: {{ lastUpdate | date: 'dd/MM/yyyy, HH:mm' }}
+                                </span>
+                            }
+                        </div>
+
+                        <!-- Botón de Guardar -->
+                        <button type="submit" [disabled]="configForm.invalid || isLoading" class="btn btn-primary px-4 fw-bold shadow-sm">
+                            @if (isLoading) {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                            }
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-info border-0 shadow-sm rounded-3 mt-4 mb-0">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        Estos parámetros definen los días y rangos de tiempo disponibles cuando los pacientes solicitan nuevos turnos.
+    </div>
+</div>

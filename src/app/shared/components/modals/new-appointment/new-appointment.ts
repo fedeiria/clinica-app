@@ -10,9 +10,12 @@ import { AppointmentsService } from '../../../../core/services/appointments/appo
 import { ModalService } from '../../../../core/services/modals/modal-service';
 import { AppointmentStatus } from '../../../models/enums/appointment/appointment-status';
 import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
-import { RAW_SPECIALTIES } from '../../../models/constants/medical-specialties';
 import { IMedicalSchedule } from '../../../models/interfaces/medical-schedule/imedical-schedule';
 import { IAppointmentData } from '../../../models/interfaces/appointment/iappointment-data';
+import { ISpecialty } from '../../../models/interfaces/specialty/ispecialty';
+import { SpecialtyService } from '../../../../core/services/specialty/specialty-service';
+import { ClinicalParamsService } from '../../../../core/services/clinical-params/clinical-params-service';
+import { IClinicalParams } from '../../../models/interfaces/clinical-params/iclinical-params';
 
 @Component({
   selector: 'app-new-appointment',
@@ -27,16 +30,15 @@ export class NewAppointment implements OnInit {
   // Emite la confirmacion del turno para actualizar la tabla de los turnos
   @Output() public appointmentConfirmed = new EventEmitter<void>();
 
-  // Limite máximo para el calculo de los turnos a generar
-  public SCHEDULE_DATE_LIMIT: number = 30;
-
   // Inyección de dependencias
   private formBuilder = inject(NonNullableFormBuilder);
   private userService = inject(UserService);
+  private specialtyService = inject(SpecialtyService);
 
-  constructor(private appointmentsService: AppointmentsService, private customValidatorService: CustomValidatorService, private medicalScheduleService: MedicalScheduleService, private modalService: ModalService) { }
+  constructor(private appointmentsService: AppointmentsService, private clinicalParamsService: ClinicalParamsService, private customValidatorService: CustomValidatorService, private medicalScheduleService: MedicalScheduleService, private modalService: ModalService) { }
 
   // --- SIGNALS DE ESTADO --- //
+  public specialties = signal<ISpecialty[]>([]);
   public specialists = signal<IUserProfile[]>([]);
   public patients = signal<IUserProfile[]>([]);
   public availableDays = signal<Date[]>([]);
@@ -46,9 +48,6 @@ export class NewAppointment implements OnInit {
 
   // Signal para controlar si el especialista tiene o no agenda
   public hasSchedule = signal<boolean>(true);
-
-  // Listado de especialidades
-  public specialtiesList = RAW_SPECIALTIES;
 
   // Obtengo el usuario directamente del valor síncrono del servicio
   public currentUser = signal<IUserProfile | null>(this.userService.getCurrentUserValue());
@@ -77,16 +76,21 @@ export class NewAppointment implements OnInit {
       const user = this.userService.getCurrentUserValue();
       this.currentUser.set(user);
 
-      const [patientsList, specialistsList] = await Promise.all([
+      const [patientsList, specialistsList, specialtiesList, clinicConfig] = await Promise.all([
         this.userService.getAllPatientUsers(),
-        this.userService.getAllSpecialistUsers()
+        this.userService.getAllSpecialistUsers(),
+        this.specialtyService.getSpecialties(),
+        this.clinicalParamsService.getClinicConfig()
       ]);
 
       this.patients.set(patientsList);
       this.specialists.set(specialistsList);
+      
+      // Filtro solo las especialidades activas para que el usuario no vea las deshabilitadas
+      this.specialties.set(specialtiesList.filter(s => s.active));
 
+      // Si el usuario es paciente, ya puedo dejar seteado su ID
       if (user?.roleName === Role.PACIENTE) {
-        // Aseguro que se habiliten los campos
         this.selectPatient(user.id);
       }
     }
@@ -151,9 +155,13 @@ export class NewAppointment implements OnInit {
     this.isLoading.set(true);
 
     try {
-      const schedules = await this.medicalScheduleService.getMedicalSchedule(specialistId);
+      // Obtengo ambas configuraciones en paralelo
+      const [schedules, clinicConfig] = await Promise.all([
+        this.medicalScheduleService.getMedicalSchedule(specialistId),
+        this.clinicalParamsService.getClinicConfig()
+      ]);
 
-      if (!schedules || schedules.length === 0) {
+      if (!schedules || schedules.length === 0 || !clinicConfig) {
         this.hasSchedule.set(false);
         this.formData['appointmentDate'].disable();
       }
@@ -161,8 +169,8 @@ export class NewAppointment implements OnInit {
         this.hasSchedule.set(true);
         this.formData['appointmentDate'].enable();
 
-        // Pasamos el array completo de configuraciones
-        this.generateAvailableDays(schedules);
+        // Paso la configuración para generar los días disponibles
+        this.generateAvailableDays(schedules, clinicConfig);
       }
     }
     finally {
@@ -268,22 +276,28 @@ export class NewAppointment implements OnInit {
    * Genera los días disponibles basándose en la configuración del especialista
    * @param schedules Array de configuraciones diarias del especialista
    */
-  private generateAvailableDays(schedules: IMedicalSchedule[]): void {
+  private generateAvailableDays(schedules: IMedicalSchedule[], clinicConfig: IClinicalParams): void {
     const days: Date[] = [];
     const today = new Date();
 
-    // Extraigo los dayOfWeek (0-6) de los objetos de la agenda
-    const allowedDays = schedules.map(s => s.dayOfWeek);
+    // Días que atiende el médico
+    const allowedDaysBySpecialist = schedules.map(s => s.dayOfWeek);
+    
+    // Uso el limite dinamico desde la configuración de la clínica
+    const dateLimit = clinicConfig.max_appointment_days || 30;
 
-    for (let i = 0; i < this.SCHEDULE_DATE_LIMIT; i++) {
+    for (let i = 0; i < dateLimit; i++) {
       const date = new Date();
       date.setDate(today.getDate() + i);
       date.setHours(0, 0, 0, 0);
 
       const dayOfWeek = date.getDay();
 
-      // Verifico si el día de la semana está en la lista permitida
-      if (allowedDays.includes(dayOfWeek)) {
+      // Verifico si el médico atiende ese día Y si la clínica abre ese día
+      const isDayEnabledInClinic = clinicConfig.business_days?.includes(dayOfWeek);
+      const isDayEnabledForDoctor = allowedDaysBySpecialist.includes(dayOfWeek);
+
+      if (isDayEnabledInClinic && isDayEnabledForDoctor) {
         days.push(date);
       }
     }

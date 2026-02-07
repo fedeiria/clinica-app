@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-import { CLINIC_OPERATING_HOURS } from '../../../shared/models/constants/clinic_operating_params';
+import { IClinicalParams } from '../../../shared/models/interfaces/clinical-params/iclinical-params';
 
 @Injectable({
   providedIn: 'root',
@@ -18,7 +18,7 @@ export class CustomValidatorService {
    * Valida que la contraseñas ingresadas coincidan
    * @returns errorMessage | null
    */
-  confirmPassword(): ValidatorFn {
+  public confirmPassword(): ValidatorFn {
     return (formGroup: AbstractControl): ValidationErrors | null => {
       const password = formGroup.get('password');
       const repeatPassword = formGroup.get('repeatPassword');
@@ -51,55 +51,50 @@ export class CustomValidatorService {
   }
 
   /**
-   * Validador para asegurar que el rango de horas esté dentro de los límites definidos en las constantes
-   * @param dayOfWeek El día de la semana (0-6)
-   * @return ValidationErrors | null
+   * Validador dinámico basado en la configuración de la base de datos
+   * @param config Configuración actual de la clínica (traída desde el servicio)
+   * @param dayOfWeek El día de la semana seleccionado (0-6)
    */
-  public timeRangeValidator(dayOfWeek: number | null): ValidatorFn {
+  public timeRangeValidator(config: IClinicalParams | null, dayOfWeek: number | null): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
-      // 1. Si no hay día seleccionado, no podemos validar rango
-      if (dayOfWeek === null) return null;
+      // 1. Si no hay configuración o día, no valido
+      if (!config || dayOfWeek === null) return null;
 
-      // 2. Obtengo la configuración de la constante para ese día específico
-      const config = (CLINIC_OPERATING_HOURS as any)[dayOfWeek];
-
-      // 3. Si la clínica está cerrada ese día (null en la constante)
-      if (!config) {
+      // 2. Verifico si la clínica abre ese día según el array business_days
+      if (!config.business_days?.includes(dayOfWeek)) {
         return { clinicClosed: true };
       }
 
       const startControl = control.get('start');
       const endControl = control.get('end');
 
-      if (!startControl?.value || !endControl?.value) {
-        return null;
-      }
+      if (!startControl?.value || !endControl?.value) return null;
 
-      // 4. Convierto a minutos para comparar
-      const minStartMinutes = this.timeToMinutes(config.start);
-      const maxEndMinutes = this.timeToMinutes(config.end);
+      // 3. Convierto límites de la clínica y valores del form a minutos
+      const minStartMinutes = this.timeToMinutes(config.opening_time);
+      const maxEndMinutes = this.timeToMinutes(config.closing_time);
       const currentStartMinutes = this.timeToMinutes(startControl.value);
       const currentEndMinutes = this.timeToMinutes(endControl.value);
 
       const errors: ValidationErrors = {};
 
-      // 5. Valido contra el inicio permitido del día
+      // 4. Valido contra el inicio permitido global
       if (currentStartMinutes < minStartMinutes) {
         errors['invalidMinStart'] = {
-          requiredMin: config.start,
+          requiredMin: config.opening_time,
           actual: startControl.value
         };
       }
 
-      // 6. Valido contra el fin permitido del día
+      // 5. Valido contra el fin permitido global
       if (currentEndMinutes > maxEndMinutes) {
         errors['invalidMaxEnd'] = {
-          requiredMax: config.end,
+          requiredMax: config.closing_time,
           actual: endControl.value
         };
       }
 
-      // 7. Validación lógica: la hora de inicio no puede ser mayor o igual a la de fin
+      // 6. Validación lógica interna
       if (currentStartMinutes >= currentEndMinutes) {
         errors['invalidRange'] = true;
       }

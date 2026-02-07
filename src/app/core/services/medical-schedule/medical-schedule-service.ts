@@ -4,7 +4,7 @@ import { IDaySchedule, IMedicalSchedule } from '../../../shared/models/interface
 import { SupabaseService } from '../database/supabase/supabase-service';
 import { AppointmentsService } from '../appointments/appointments-service';
 import { CustomValidatorService } from '../validators/custom-validator-service';
-import { TIME_SLOT_INTERVAL_MINUTES } from '../../../shared/models/constants/clinic_operating_params';
+import { ClinicalParamsService } from '../clinical-params/clinical-params-service';
 
 @Injectable({
   providedIn: 'root',
@@ -16,7 +16,7 @@ export class MedicalScheduleService {
   // Array para manejar la agenda medica
   private medicalSchedule: IMedicalSchedule[] | null = null;
 
-  constructor(private appointmetsService: AppointmentsService, private supabaseService: SupabaseService, private customeValidatorService: CustomValidatorService) { }
+  constructor(private appointmetsService: AppointmentsService, private clinicalParamsService: ClinicalParamsService, private customeValidatorService: CustomValidatorService, private supabaseService: SupabaseService) { }
 
   /**
    * Obtiene los horarios existentes de un especialista desde la tabla 'medical_schedule' de Supabase
@@ -56,71 +56,78 @@ export class MedicalScheduleService {
   }
 
   /**
-   * Obtiene los horarios disponibles del especialista seleccionado
+   * Obtiene los horarios disponibles del especialista seleccionado basándose en la configuración global
    * @param specialistId Id del especialista
-   * @param dateString Horario consultado
-   * @returns Array de string con los horarios disponibles del especialista
+   * @param dateString Horario consultado (YYYY-MM-DD)
+   * @returns Array de string con los horarios disponibles
    */
   public async getAvailableSpecialistTimes(specialistId: string, dateString: string): Promise<string[]> {
-    // 1. Validaciones básicas de fecha (Evito el problema de zona horaria)
+    // 1. Procesamiento inicial de la fecha solicitada
     const [year, month, day] = dateString.split('-').map(Number);
-    const date = new Date(year, month - 1, day); // Fecha local exacta
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const maxDate = new Date();
-    maxDate.setDate(today.getDate() + 15);
-    maxDate.setHours(0, 0, 0, 0);
-
-    const dayOfWeek = date.getDay();
-
-    // Validaciones rápidas antes de ir a la DB
-    if (date < today || date > maxDate || dayOfWeek === 0) {
-      return [];
-    }
+    const requestedDate = new Date(year, month - 1, day);
+    const dayOfWeek = requestedDate.getDay();
 
     try {
-      // 2. PARALELISMO: Lanzo ambas consultas al mismo tiempo. Esto reduce el tiempo de espera a la mitad
-      const [schedules, bookedAppointments] = await Promise.all([
+      // 2. PARALELISMO: Obtengo agenda, turnos ocupados y configuración de la clínica simultáneamente
+      const [schedules, bookedAppointments, clinicConfig] = await Promise.all([
         this.getMedicalSchedule(specialistId),
-        this.appointmetsService.getBookedTimes(specialistId, dateString)
+        this.appointmetsService.getBookedTimes(specialistId, dateString),
+        this.clinicalParamsService.getClinicConfig()
       ]);
 
-      // 3. Verificaciones de agenda
-      if (!schedules || schedules.length === 0) return [];
+      // 3. Verificaciones de seguridad y configuración global
+      if (!schedules || !clinicConfig) return [];
 
+      // Valido el rango de días permitido dinámicamente
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const maxDate = new Date();
+      const daysLimit = clinicConfig.max_appointment_days || 60; // Fallback de seguridad
+      maxDate.setDate(today.getDate() + daysLimit);
+      maxDate.setHours(0, 0, 0, 0);
+
+      // Si la fecha está fuera del rango permitido o la clínica no abre ese día
+      if (requestedDate < today || requestedDate > maxDate || !clinicConfig.business_days?.includes(dayOfWeek)) {
+        return [];
+      }
+
+      // 4. Búsqueda de la agenda específica del especialista para ese día
       const dailySchedule = schedules.find(s => s.dayOfWeek === dayOfWeek);
-      
       if (!dailySchedule || !dailySchedule.slots || dailySchedule.slots.length === 0) {
         return [];
       }
 
-      // 4. Filtrado eficiente: Convierto bookedAppointments a Set para búsquedas O(1)
+      // 5. Generación de slots disponibles
       const finalAvailableSlots: string[] = [];
       const bookedSet = new Set(bookedAppointments);
 
+      // Duración de turno dinámica desde la base de datos
+      const slotDuration = clinicConfig.appointment_duration_minutes || 30;
+
       dailySchedule.slots.forEach(range => {
-        let current = this.customeValidatorService.timeToMinutes(range.start);
-        const end = this.customeValidatorService.timeToMinutes(range.end);
+        let currentMinutes = this.customeValidatorService.timeToMinutes(range.start);
+        const endMinutes = this.customeValidatorService.timeToMinutes(range.end);
 
-        // Recorro los slots en intervalos definidos
-        while (current + TIME_SLOT_INTERVAL_MINUTES <= end) {
-          const timeString = this.customeValidatorService.minutesToTime(current);
+        // Genero intervalos basados en la duración configurada
+        while (currentMinutes + slotDuration <= endMinutes) {
+          const timeString = this.customeValidatorService.minutesToTime(currentMinutes);
 
-          // Agrego solo si no está reservado
+          // Agrego el slot si no existe un turno previo para esa hora
           if (!bookedSet.has(timeString)) {
             finalAvailableSlots.push(timeString);
           }
 
-          current += TIME_SLOT_INTERVAL_MINUTES;
+          currentMinutes += slotDuration;
         }
       });
 
       return finalAvailableSlots;
+
     }
     catch (error) {
-      console.error('[MedicalScheduleService] Error: ', error);
-      throw new Error('No se pudieron obtener los horarios disponibles.');
+      console.error('[MedicalScheduleService] Error al obtener horarios disponibles: ', error);
+      throw new Error('No se pudieron procesar los horarios disponibles en este momento.');
     }
   }
 
@@ -145,7 +152,7 @@ export class MedicalScheduleService {
           .eq('id', day.scheduleId);
 
         if (error) {
-          console.error(`Error al eliminar el horario ID ${day.scheduleId}:`, error);
+          console.error(`Error al eliminar el horario ID ${day.scheduleId}: `, error);
           throw new Error('Error al eliminar horario: ' + error.message);
         }
       }

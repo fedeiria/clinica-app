@@ -1,12 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from '@angular/forms';
+import { ReCaptchaV3Service } from 'ng-recaptcha';
 
 import { Role } from '../../../../shared/models/enums/role/role';
 import { AuthService } from '../../../../core/services/auth/auth-service';
 import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { IUserProfile } from '../../../../shared/models/interfaces/user/iuser-profile';
 import { ModalService } from '../../../../core/services/modals/modal-service';
+import { ClinicalParamsService } from '../../../../core/services/clinical-params/clinical-params-service';
+import { RecaptchaService } from '../../../../core/services/recaptcha/recaptcha-service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -14,7 +18,7 @@ import { ModalService } from '../../../../core/services/modals/modal-service';
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
-export class Login {
+export class Login implements OnDestroy, OnInit {
 
   // Manejo de roles
   public Role = Role;
@@ -22,35 +26,28 @@ export class Login {
   // Spinner
   public isLoading: boolean = false;
 
+  // Recaptcha
+  public isRecaptchaEnabled: boolean = true;
+
   public loginForm!: FormGroup<{
     email: FormControl<string>;
     password: FormControl<string>;
   }>;
 
-  constructor(private authService: AuthService, private customValidatorService: CustomValidatorService, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private router: Router) { }
+  constructor(private authService: AuthService, private clinicalParamsService: ClinicalParamsService, private customValidatorService: CustomValidatorService, private formBuilder: NonNullableFormBuilder, private modalService: ModalService, private recaptchaService: RecaptchaService, private recaptchaV3Service: ReCaptchaV3Service, private router: Router) { }
 
   ngOnInit(): void {
-    this.loginForm = this.formBuilder.group(
-      {
-        email: this.formBuilder.control('', {
-          validators: [Validators.required, Validators.pattern(this.customValidatorService.EMAIL_REGEX)],
-          updateOn: 'blur'
-        }),
-        password: this.formBuilder.control('', {
-          validators: [Validators.required],
-          updateOn: 'change'
-        })
-      }
-    );
+    this.initializeForm();
+    this.initializeRecaptchaConfig();
   }
 
   // GETTERS
-  get email(): FormControl<string> {
-    return this.loginForm.controls.email;
+    get email(): FormControl<string> {
+    return (this.loginForm?.get('email') as FormControl<string>) ?? new FormControl('');
   }
 
   get password(): FormControl<string> {
-    return this.loginForm.controls.password;
+    return (this.loginForm?.get('password') as FormControl<string>) ?? new FormControl('');
   }
 
   /**
@@ -61,6 +58,18 @@ export class Login {
     this.isLoading = true;
 
     try {
+      let token: string | null = null;
+
+      // Solo ejecuto si el switch está en TRUE
+      if (this.isRecaptchaEnabled) {
+          token = await firstValueFrom(this.recaptchaV3Service.execute('login'));
+
+          if (!token) {
+            console.warn('No se pudo obtener el token de reCAPTCHA');
+            return;
+          }
+      }
+
       // Llamo a authService para obtener el usuario autenticado
       const user: IUserProfile = await this.authService.signIn(this.email.value, this.password.value);
       console.log(user);
@@ -72,7 +81,7 @@ export class Login {
       const messageToUser = this.showLoginErrorMessage(errorCode);
 
       this.modalService.showConfirmationModalMessage({
-        title: 'Clinica App',
+        title: 'Clínica App',
         content: messageToUser,
         showConfirmButton: true
       });
@@ -122,5 +131,50 @@ export class Login {
     // Caso de error inesperado o no mapeado
     console.error('Error no mapeado:', errorCode);
     return 'Ocurrió un error inesperado al intentar iniciar sesión. Por favor, recargue la página y reintente nuevamente.';
+  }
+
+  /**
+   * Configura la estructura y validaciones del formulario de acceso
+   */
+  private initializeForm(): void {
+    this.loginForm = this.formBuilder.group({
+      email: this.formBuilder.control('', {
+        validators: [Validators.required, Validators.pattern(this.customValidatorService.EMAIL_REGEX)],
+        updateOn: 'blur'
+      }),
+      password: this.formBuilder.control('', { validators: [Validators.required],
+        updateOn: 'change'
+      })
+    });
+  }
+
+  /**
+   * Consulta la configuración de la clínica y ajusta la visibilidad del reCAPTCHA
+   */
+  private async initializeRecaptchaConfig(): Promise<void> {
+    try {
+      const config = await this.clinicalParamsService.getClinicConfig();
+      this.isRecaptchaEnabled = config?.recaptcha_enabled ?? true;
+
+      // Sincronizo el badge visual con la configuración obtenida
+      await this.recaptchaService.updateRecaptchaVisibility(this.isRecaptchaEnabled);
+    }
+    catch (error) {
+      console.error('[Login] Error al cargar configuración de reCAPTCHA: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'No se pudo cargar la configuración de seguridad. Por favor, recargue la página e inténtelo nuevamente.',
+        showConfirmButton: true
+      });
+
+      // Fallback de seguridad: habilitado por defecto si falla la red
+      this.isRecaptchaEnabled = true;
+    }
+  }
+
+  ngOnDestroy(): void {
+    // Oculto el recaptcha al salir de la pantalla de login
+    this.recaptchaService.updateRecaptchaVisibility(false);
   }
 }

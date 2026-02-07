@@ -1,3 +1,10 @@
+.settings-wrapper {
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem; // O el padding que uses en turnos
+    max-width: none !important; // Esto fuerza a que no se achique en pantallas 2K o 4K
+}
+
 .nav-pills {
   background-color: #eee; // Un gris ligeramente más oscuro para el contenedor
   padding: 0.4rem;
@@ -6,7 +13,7 @@
 
   .nav-link {
     color: #6c757d;
-    border-radius: 0.5rem; // Mantenemos la consistencia del sidebar
+    border-radius: 0.5rem; // Mantiene la consistencia del sidebar
     transition: all 0.3s ease;
     border: none;
     font-weight: 500;
@@ -17,7 +24,7 @@
       color: #0d6efd;
     }
 
-    // EL CAMBIO: Botón seleccionado en Blanco
+    // Estado del botón seleccionado en Blanco
     &.active {
       background-color: #ffffff !important; 
       color: #0d6efd !important; // Texto en azul para resaltar sobre el blanco
@@ -28,10 +35,4 @@
       }
     }
   }
-}
-
-// Contenedor de las secciones
-.settings-container {
-  max-width: 1200px; // Evita que el contenido se disperse en monitores ultra-wide
-  margin: 0 auto;
 }

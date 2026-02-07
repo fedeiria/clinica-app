@@ -1,1 +1,72 @@
-<p>logs works!</p>
+<div class="p-3">
+    <div class="row g-3 mb-4 align-items-center">
+
+        <!-- Campo de Búsqueda -->
+        <div class="col-12 col-md-9">
+            <div class="input-group shadow-sm">
+                <span class="input-group-text border-0 bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" [formControl]="searchControl" class="form-control border-0 py-2" placeholder="Filtrar por email, nombre o dispositivo...">
+            </div>
+        </div>
+
+        <!-- Botón Exportar Excel -->
+        <div class="col-12 col-md-3 text-end">
+            <button (click)="exportToExcel()" class="btn btn-outline-success fw-semibold shadow-sm w-100">
+                <i class="bi bi-file-earmark-excel-fill me-2"></i> Exportar Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Spinner -->
+    @if (isLoading) {
+        <div class="d-flex align-items-center justify-content-center p-5 text-indigo bg-white rounded-3 shadow-sm mt-4">
+            <div class="spinner-border text-primary me-3" role="status">
+                <span class="visually-hidden">
+                    Cargando...
+                </span>
+            </div>
+            <span class="text-primary fw-bold">
+                Cargando listado de logs...
+            </span>
+        </div>
+    }
+
+    <!-- Tabla de Logs -->
+    <div class="card border-0 shadow-sm rounded-2 overflow-hidden">
+        <div class="table-responsive" style="max-height: 55vh; overflow-x: hidden;">
+            <table class="table table-hover align-middle mb-0 w-100" style="table-layout: fixed;">
+                <thead class="table-dark">
+                    <tr>
+                        <th scope="col" style="width: 20%;" class="text-center text-uppercase small fw-bold text-white">Usuario</th>
+                        <th scope="col" style="width: 25%;" class="text-center text-uppercase small fw-bold text-white">Email</th>
+                        <th scope="col" style="width: 35%;" class="text-center text-uppercase small fw-bold text-white">Dispositivo</th>
+                        <th scope="col" style="width: 20%;" class="text-center text-uppercase small fw-bold text-white">Fecha de Acceso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (log of filteredLogs | paginate: { itemsPerPage: 10, currentPage: page }; track log.id) {
+                        <tr>
+                            <td class="fw-semibold text-dark text-center text-truncate">{{ log.fullName }}</td>
+                            <td class="text-sm text-secondary text-center text-truncate">{{ log.email }}</td>
+                            <td class="text-sm text-secondary text-center">
+                                <div class="text-truncate" style="max-width: 100%;" [title]="log.userAgent">
+                                    {{ log.userAgent }}
+                                </div>
+                            </td>
+                            <td class="text-sm text-secondary text-center">{{ log.time | date:'dd/MM/yyyy HH:mm' }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Paginador -->
+    <div class="d-flex justify-content-end mt-4 mb-2">
+        <pagination-controls class="pagination-styles"
+            (pageChange)="page = $event" previousLabel="Anterior" nextLabel="Siguiente">
+        </pagination-controls>
+    </div>
+</div>

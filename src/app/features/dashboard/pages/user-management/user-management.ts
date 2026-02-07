@@ -188,7 +188,7 @@ export class UserManagement implements OnInit {
   }
 
   /**
-   * Obtiene la fecha actual en formato YYYY-MM-DD
+   * Obtiene la fecha actual en formato DD-MM-YYYY
    * @returns la fecha actual como string
    */
   private getCurrentDateFormatted(): string {
@@ -199,7 +199,7 @@ export class UserManagement implements OnInit {
     const month = String(today.getMonth() + 1).padStart(2, '0');
     const day = String(today.getDate()).padStart(2, '0');
 
-    return `${year}-${month}-${day}`;
+    return `${day}/${month}/${year}`;
   }
 
   /**

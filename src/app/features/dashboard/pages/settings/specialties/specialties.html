@@ -1,1 +1,104 @@
-<p>specialties works!</p>
+<div class="row g-4 fade-in-up">
+    <div class="col-12 col-xl-4">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4 text-dark">
+                    <i class="bi bi-patch-plus-fill text-primary me-2"></i>
+                    {{ isEditing ? 'Editar Especialidad' : 'Nueva Especialidad' }}
+                </h5>
+
+                <!-- Formulario -->
+                <form [formGroup]="specialtyForm" (ngSubmit)="onSubmit()">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Nombre</label>
+                        <input type="text" class="form-control form-control-lg border-light-subtle bg-light" formControlName="name" placeholder="Ej: Cardiología">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">Descripción</label>
+                        <textarea class="form-control border-light-subtle bg-light" formControlName="description" rows="3" placeholder="Breve descripción de la especialidad..."></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold rounded-3" [disabled]="specialtyForm.invalid">
+                            {{ isEditing ? 'Guardar Cambios' : 'Crear Especialidad' }}
+                        </button>
+                        @if (isEditing) {
+                            <button type="button" class="btn btn-link text-muted btn-sm" (click)="cancelEdit()">
+                                Cancelar edición
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spinner -->
+    @if (isLoading) {
+        <div class="d-flex align-items-center justify-content-center p-5 text-indigo bg-white rounded-3 shadow-sm mt-4">
+            <div class="spinner-border text-primary me-3" role="status">
+                <span class="visually-hidden">
+                    Cargando...
+                </span>
+            </div>
+            <span class="text-primary fw-bold">
+                Cargando listado de especialidades...
+            </span>
+        </div>
+    }
+
+    <div class="col-12 col-xl-8">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold m-0">Especialidades Registradas</h5>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3">
+                        {{ specialties.length }} Total
+                    </span>
+                </div>
+
+                <!-- Tabla de especialidades -->
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0 rounded-start-3">Especialidad</th>
+                                <th class="border-0">Estado</th>
+                                <th class="border-0 text-end rounded-end-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of specialties; track item.id) {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="icon-box me-3 bg-blue-soft text-primary">
+                                                <i class="bi bi-tag-fill"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ item.name }}</div>
+                                                <div class="small text-muted">{{ item.description || 'Sin descripción' }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input cursor-pointer" type="checkbox"
+                                                [checked]="item.active" (change)="toggleActive(item)">
+                                        </div>
+                                    </td>
+                                    <td class="text-end">
+                                        <button class="btn btn-icon-edit me-1" (click)="onEdit(item)" title="Editar">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,37 @@
+.icon-box {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.bg-blue-soft {
+  background-color: rgba(13, 110, 253, 0.1);
+}
+
+.btn-icon-edit {
+  background: none;
+  border: none;
+  color: #6c757d;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s;
+
+  &:hover {
+    background-color: #f8f9fa;
+    color: #0d6efd;
+  }
+}
+
+.table-hover tbody tr:hover {
+  background-color: rgba(248, 249, 250, 0.5);
+}
+
+// Respeta el scroll de .content-area definido en tu dashboard.scss
+.table-responsive {
+  max-height: 60vh;
+  overflow-y: auto;
+}

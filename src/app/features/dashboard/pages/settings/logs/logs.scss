@@ -1,0 +1,21 @@
+.pagination-styles::ng-deep {
+    .ngx-pagination {
+        margin-bottom: 0;
+
+        .current {
+            background: #dc3545 !important;
+            border-radius: 6px;
+            padding: 5px 12px;
+        }
+
+        a {
+            border-radius: 6px;
+            text-decoration: none;
+            color: #dc3545;
+
+            &:hover {
+                background: #f8d7da;
+            }
+        }
+    }
+}

@@ -6,7 +6,8 @@ import { ModalService } from '../../../../core/services/modals/modal-service';
 import { IDaySchedule, IMedicalSchedule } from '../../../models/interfaces/medical-schedule/imedical-schedule';
 import { CustomValidatorService } from '../../../../core/services/validators/custom-validator-service';
 import { MedicalScheduleService } from '../../../../core/services/medical-schedule/medical-schedule-service';
-import { DAYS, TIME_SLOT_INTERVAL_MINUTES } from '../../../models/constants/clinic_operating_params';
+import { IClinicalParams } from '../../../models/interfaces/clinical-params/iclinical-params';
+import { ClinicalParamsService } from '../../../../core/services/clinical-params/clinical-params-service';
 
 @Component({
   selector: 'app-medical-works-schedule',
@@ -18,6 +19,9 @@ export class MedicalWorksSchedule {
 
   // Indica si el modal está en estado de carga
   public isLoading: boolean = false;
+
+  // Parametros de la clínica (días hábiles, horarios, etc.)
+  public clinicalParams: IClinicalParams | null = null;
 
   // Recibe el especialista cuyo horario se va a editar
   @Input({ required: true }) public specialistUser!: IUserProfile;
@@ -40,13 +44,38 @@ export class MedicalWorksSchedule {
   // Horarios formateados para la tabla resumen
   public formattedSchedulesForTable: { dayName: string; slots: string; }[] = [];
 
-  public DAYS = DAYS
+  // Mapeo local de dayOfWeek a dayName para evitar dependencia de constantes externas
+  private readonly DAY_LABELS: { [key: number]: string } = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 0: 'Domingo' };
 
-  constructor(private customValidatorService: CustomValidatorService, private formBuilder: FormBuilder, public medicalScheduleService: MedicalScheduleService, private modalService: ModalService) { }
+  constructor(private clinicalParamsService: ClinicalParamsService, private customValidatorService: CustomValidatorService, private formBuilder: FormBuilder, public medicalScheduleService: MedicalScheduleService, private modalService: ModalService) { }
 
-  ngOnInit(): void {
-    this.setupFormStructure();
-    this.loadExistingSchedules();
+  async ngOnInit(): Promise<void> {
+    try {
+      this.isLoading = true;
+
+      // 1. Obtengo los business_days para saber qué días dibujar en el formulario
+      this.clinicalParams = await this.clinicalParamsService.getClinicConfig();
+
+      if (this.clinicalParams) {
+        // 2. Inicializo el formulario
+        this.setupFormStructure();
+
+        // 3. Cargo los datos existentes del especialista
+        await this.loadExistingSchedules();
+      }
+    }
+    catch (error) {
+      console.error('Error al inicializar el componente: ', error);
+
+      this.modalService.showConfirmationModalMessage({
+        title: 'Clínica App',
+        content: 'No se pudo cargar la configuración. Por favor, recargue la página.',
+        showConfirmButton: true
+      });
+    }
+    finally {
+      this.isLoading = false;
+    }
   }
 
   /**
@@ -54,7 +83,7 @@ export class MedicalWorksSchedule {
    */
   public toggleView(): void {
     this.showScheduleTable = !this.showScheduleTable;
-    
+
     if (this.showScheduleTable) {
       this.generateTableData();
     }
@@ -73,7 +102,7 @@ export class MedicalWorksSchedule {
       // Solo agrego a la tabla si el día tiene slots configurados
       if (slotsArray.length > 0) {
         // Uso getRawValue para obtener start y end de los controles
-        const slotsStrings = slotsArray.getRawValue().map(slot => 
+        const slotsStrings = slotsArray.getRawValue().map(slot =>
           `${slot.start} - ${slot.end} (${slot.duration} min)`
         );
 
@@ -147,46 +176,60 @@ export class MedicalWorksSchedule {
    */
   private createSlotGroup(slot: { start: string; end: string; duration: number }, dayOfWeek: number): FormGroup {
     return this.formBuilder.group({
-      start: [slot.start, [Validators.required, Validators.pattern(this.customValidatorService.TIME_REGEX)]],
-      end: [slot.end, [Validators.required, Validators.pattern(this.customValidatorService.TIME_REGEX)]],
-      duration: [{ value: slot.duration || TIME_SLOT_INTERVAL_MINUTES, disabled: true }, [Validators.required, Validators.min(TIME_SLOT_INTERVAL_MINUTES), Validators.max(TIME_SLOT_INTERVAL_MINUTES)]]
+      start: [slot.start, [
+        Validators.required,
+        Validators.pattern(this.customValidatorService.TIME_REGEX)
+      ]],
+      end: [slot.end, [
+        Validators.required,
+        Validators.pattern(this.customValidatorService.TIME_REGEX)
+      ]],
+      duration: [
+        {
+          value: slot.duration || this.clinicalParams?.appointment_duration_minutes || 30,
+          disabled: true
+        },
+        [Validators.required]
+      ]
     },
       {
-        validators: [this.customValidatorService.timeRangeValidator(dayOfWeek)]
+        validators: [this.customValidatorService.timeRangeValidator(this.clinicalParams, dayOfWeek)]
       });
   }
 
   /**
-   * Mapea un array de ISchedule (datos de servicio) a IDaySchedule (datos de formulario)
+   * Mapea un array de IMedicalSchedule a IDaySchedule utilizando nombres dinámicos
    * @param schedules Array de horarios crudos del servicio
    * @returns Array de horarios con la estructura IDaySchedule completa
    */
   private mapSchedulesToDaySchedules(schedules: IMedicalSchedule[] | null): IDaySchedule[] {
-    if (!schedules || schedules.length === 0) {
-      return [];
-    }
-
-    // Mapeo los dayOfWeek a sus nombres (dayOfWeek 1 = lunes, 6 = sabado)
-    const dayNamesMap = new Map(this.DAYS.map(d => [d.dayOfWeek, d.dayName]));
+    if (!schedules || schedules.length === 0) return [];
 
     return schedules.map((schedule: IMedicalSchedule) => ({
       scheduleId: schedule.id,
       dayOfWeek: schedule.dayOfWeek,
-      dayName: dayNamesMap.get(schedule.dayOfWeek) || 'Día Desconocido',
+      dayName: this.DAY_LABELS[schedule.dayOfWeek] || 'Día Desconocido',
       isActive: true,
       slots: schedule.slots || [],
     }));
   }
 
   /**
-   * Inicializa la estructura del formulario con los 6 días por defecto (inactivos)
+   * Inicializa la estructura del formulario basada en los días permitidos por la clínica
    */
   private setupFormStructure(): void {
-    const daysFormGroups = this.DAYS.map(dayInfo => {
+    // 1. Verifico que tenga la configuración cargada
+    if (!this.clinicalParams || !this.clinicalParams.business_days) {
+      console.warn('Configuración de clínica no disponible para inicializar formulario.');
+      return;
+    }
+
+    // 2. Mapeo solo los días configurados en business_days (ej: [1,2,3,4,5,6])
+    const daysFormGroups = this.clinicalParams.business_days.map(dayNum => {
       const dayData: IDaySchedule = {
         scheduleId: null,
-        dayOfWeek: dayInfo.dayOfWeek,
-        dayName: dayInfo.dayName,
+        dayOfWeek: dayNum,
+        dayName: this.DAY_LABELS[dayNum], // Obtengo el nombre (Lunes, etc.)
         isActive: false,
         slots: [],
       };
@@ -194,6 +237,7 @@ export class MedicalWorksSchedule {
       return this.createDayGroup(dayData);
     });
 
+    // 3. Creo el FormArray con los días filtrados
     this.scheduleForm = this.formBuilder.group({
       days: this.formBuilder.array(daysFormGroups, [this.checkOverlapValidator])
     });
@@ -214,67 +258,48 @@ export class MedicalWorksSchedule {
    * Carga los horarios existentes del especialista y los aplica al formulario
    */
   private async loadExistingSchedules(): Promise<void> {
-    this.isLoading = true;
     let existingSchedules: IDaySchedule[] = [];
     let rawSchedules: IMedicalSchedule[] | null = [];
 
     try {
-      // Cargo los horarios desde el servicio
       rawSchedules = await this.medicalScheduleService.getMedicalSchedule(this.specialistUser.id);
-
-      // Mapeo los horarios crudos a la estructura del formulario
       existingSchedules = this.mapSchedulesToDaySchedules(rawSchedules);
     }
     catch (error) {
       console.error('Error al cargar horarios del especialista: ', error);
-
-      // Si el servicio falla, inicializo horarios que vienen del @Input()
       existingSchedules = this.schedules;
-
-      if (existingSchedules.length === 0) {
-        this.modalService.showConfirmationModalMessage({
-          title: 'Clínica App',
-          content: 'No se pudieron cargar los horarios. Se inicializarán horarios vacíos para que pueda configurarlos.',
-          showConfirmButton: true
-        });
-      }
     }
 
-    if (existingSchedules.length > 0) {
+    // Verifico que el formulario esté listo antes de intentar parchearlo
+    if (existingSchedules.length > 0 && this.scheduleForm) {
       const daysFormArray = this.scheduleForm.get('days') as FormArray;
 
-      daysFormArray.controls.forEach(dayControl => {
-        const dayOfWeek = dayControl.get('dayOfWeek')?.value;
-        const existing = existingSchedules.find(s => s.dayOfWeek === dayOfWeek);
+      if (daysFormArray) {
+        daysFormArray.controls.forEach(dayControl => {
+          const dayOfWeek = dayControl.get('dayOfWeek')?.value;
+          const existing = existingSchedules.find(s => s.dayOfWeek === dayOfWeek);
 
-        // Actualizar las propiedades del día (ID, isActive)
-        if (existing) {
-          dayControl.patchValue({
-            id: existing.scheduleId,
-            isActive: true,
-          });
+          if (existing) {
+            dayControl.patchValue({
+              id: existing.scheduleId,
+              isActive: true,
+            });
 
-          // Reemplazo el FormArray de 'slots' con los datos cargados
-          const currentSlotsArray = dayControl.get('slots') as FormArray;
+            const currentSlotsArray = dayControl.get('slots') as FormArray;
+            while (currentSlotsArray.length) {
+              currentSlotsArray.removeAt(0);
+            }
 
-          // Borro todos los slots actuales
-          while (currentSlotsArray.length) {
-            currentSlotsArray.removeAt(0);
+            existing.slots.forEach(slot =>
+              currentSlotsArray.push(this.createSlotGroup(slot, existing.dayOfWeek))
+            );
           }
+        });
 
-          // Agrego los slots cargados desde la base de datos
-          existing.slots.forEach(slot => currentSlotsArray.push(this.createSlotGroup(slot, existing.dayOfWeek)));
-        }
-      });
-
-      // Disparo la re-validación despues de modificar los FormArrays
-      this.scheduleForm.updateValueAndValidity();
-
-      // Genero los datos iniciales para la tabla resumen
-      this.generateTableData();
+        this.scheduleForm.updateValueAndValidity();
+        this.generateTableData();
+      }
     }
-
-    this.isLoading = false;
   }
 
   /**
@@ -288,15 +313,15 @@ export class MedicalWorksSchedule {
     const dayOfWeek = dayGroup.get('dayOfWeek')?.value;
 
     if (slotsArray.length === 0) {
-      slotsArray.push(this.createSlotGroup({ start: '08:00', end: '12:00', duration: TIME_SLOT_INTERVAL_MINUTES }, dayOfWeek));
+      slotsArray.push(this.createSlotGroup({ start: '08:00', end: '12:00', duration: this.clinicalParams?.appointment_duration_minutes || 30 }, dayOfWeek));
     }
     // Si ya existe un slot de mañana, añado uno de tarde
     else if (slotsArray.length > 0) {
-      slotsArray.push(this.createSlotGroup({ start: '14:00', end: '18:00', duration: TIME_SLOT_INTERVAL_MINUTES }, dayOfWeek));
+      slotsArray.push(this.createSlotGroup({ start: '14:00', end: '18:00', duration: this.clinicalParams?.appointment_duration_minutes || 30 }, dayOfWeek));
     }
     // Si el slot es de tarde, añado uno de mañana
     else {
-      slotsArray.push(this.createSlotGroup({ start: '08:00', end: '12:00', duration: TIME_SLOT_INTERVAL_MINUTES }, dayOfWeek));
+      slotsArray.push(this.createSlotGroup({ start: '08:00', end: '12:00', duration: this.clinicalParams?.appointment_duration_minutes || 30 }, dayOfWeek));
     }
 
     this.days.updateValueAndValidity();

@@ -16,222 +16,227 @@
                     </div>
 
                     <div class="card-body p-4 p-md-5">
-                        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+                        @if (registerForm) {
+                            <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
                             
-                            <!-- Foto de Perfil -->
-                            <div class="text-center mb-5">
-                                <div class="profile-upload-container mx-auto">
-                                    @if (profileImagePreview) {
-                                        <img [src]="profileImagePreview" class="profile-preview shadow">
-                                    }
-                                    @else {
-                                        <div class="profile-placeholder shadow-sm">
-                                            <i class="bi bi-person-bounding-box"></i>
-                                        </div>
-                                    }
-                                    <input type="file" (change)="onImageChange($event)" accept="image/*" id="imageInput" class="d-none">
-                                    <label for="imageInput" class="btn btn-dark btn-sm rounded-circle upload-badge">
-                                        <i class="bi bi-camera-fill"></i>
-                                    </label>
-                                </div>
-                                <div class="mt-2">
-                                    <span class="fw-bold d-block">Foto de Perfil *</span>
-                                    @if (profileImage.invalid && profileImage.touched) {
-                                        <small class="text-danger animate__animated animate__fadeIn">La foto es obligatoria.</small>
-                                    }
-                                </div>
-                            </div>
-
-                            <div class="form-section-header mb-3">
-                                <i class="bi bi-person-vcard me-2 text-primary"></i>
-                                <span class="fw-bold text-uppercase small tracking-wider">Información de Identidad</span>
-                                <hr class="mt-1">
-                            </div>
-
-                            <!-- Nombre -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Nombre *</label>
-                                    <input type="text" class="form-control" formControlName="name" placeholder="Ej: Juan">
-                                    @if (name.invalid && (name.dirty || name.touched)) {
-                                        <small class="text-danger mt-1 d-block">
-                                            @if (name.hasError('required')) { 
-                                                Campo obligatorio
-                                            }
-                                            @else {
-                                                Formato inválido
-                                            }
-                                        </small>
-                                    }
-                                </div>
-
-                                <!-- Apellido -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Apellido *</label>
-                                    <input type="text" class="form-control" formControlName="surname" placeholder="Ej: Pérez">
-                                    @if (surname.invalid && (surname.dirty || surname.touched)) {
-                                        <small class="text-danger mt-1 d-block">
-                                            @if (surname.hasError('required')) { 
-                                                Campo obligatorio
-                                            }
-                                            @else {
-                                                Formato inválido
-                                            }
-                                        </small>
-                                    }
-                                </div>
-
-                                <!-- DNI -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">DNI *</label>
-                                    <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos ni letras" inputmode="numeric"
-                                        (keypress)="onlyNumbers($event)"
-                                        (input)="onDniInput($event)">
-                                    
-                                    @if (dni.invalid && (dni.dirty || dni.touched)) {
-                                        <small class="text-danger mt-1 d-block animate__animated animate__fadeIn">
-                                            @if (dni.hasError('required'))
-                                            {
-                                                El DNI es obligatorio.
-                                            }
-                                            @else if (dni.hasError('pattern')) {
-                                                Solo se admiten números.
-                                            }
-                                            @else {
-                                                El DNI debe tener entre 7 y 8 números.
-                                            }
-                                        </small>
-                                    }
-                                </div>
-
-                                <!-- Fecha de Nacimiento -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Fecha Nacimiento *</label>
-                                    <input type="date" class="form-control" formControlName="dateOfBirth" [max]="getMaxDateForInput()">
-                                    @if (dateOfBirth.invalid && (dateOfBirth.dirty || dateOfBirth.touched)) {
-                                        <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                            @if (dateOfBirth.errors?.['required']) {
-                                                <span>La fecha de nacimiento es obligatoria.</span>
-                                            }
-                                            @if (dateOfBirth.errors?.['minAge']) {
-                                                <span>
-                                                    Debes tener al menos {{ dateOfBirth.errors?.['minAge'].requiredMinAge }} años para registrarte.
-                                                </span>
-                                            }
-                                            @if (dateOfBirth.errors?.['maxAge']) {
-                                                <span>
-                                                    La edad máxima permitida es de {{ dateOfBirth.errors?.['maxAge'].requiredMaxAge }} años.
-                                                </span>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-
-                                <!-- Genero -->
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold">Género *</label>
-                                    <select class="form-select" formControlName="genre">
-                                        <option value="" disabled>Seleccionar...</option>
-                                        <option value="M">Masculino</option>
-                                        <option value="F">Femenino</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="form-section-header mb-3">
-                                <i class="bi bi-shield-lock me-2 text-primary"></i>
-                                    <span class="fw-bold text-uppercase small tracking-wider">Credenciales de Acceso</span>
-                                <hr class="mt-1">
-                            </div>
-
-                            <!-- Email -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-12">
-                                    <label class="form-label fw-semibold">Correo Electrónico *</label>
-                                    <input type="email" class="form-control" formControlName="email" placeholder="nombre@ejemplo.com">
-                                    @if (email.invalid && (email.dirty || email.touched)) {
-                                        <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                            @if (email.hasError('required')) {
-                                                <span>Campo obligatorio.</span>
-                                            }
-                                            @if (email.hasError('pattern')) {
-                                                <span>Formato de correo Electrónico inválido.</span>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-
-                                <!-- Contraseña -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Contraseña *</label>
-                                    <input type="password" class="form-control" formControlName="password" placeholder="Mín. 8 caracteres">
-                                    @if (password.invalid && (password.dirty || password.touched)) {
-                                        <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                            @if (password.hasError('required')) {
-                                                <span>Campo obligatorio.</span>
-                                            }
-                                            @if (password.hasError('minlength')) {
-                                                <span>La longitud mínima es de 8 caracteres.</span>
-                                            }
-                                            @if (password.hasError('maxlength')) {
-                                                <span>La longitud máxima es de 25 caracteres.</span>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-
-                                <!-- Repetir Contraseña -->
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Repetir Contraseña *</label>
-                                    <input type="password" class="form-control" formControlName="repeatPassword">
-                                    @if (repeatPassword.invalid && (repeatPassword.dirty || repeatPassword.touched)) {
-                                        <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
-                                            @if (repeatPassword.hasError('required')) {
-                                                <span>Campo obligatorio.</span>
-                                            }
-                                            @if (repeatPassword.hasError('noMatch')) {
-                                                <span>Las contraseñas no coinciden.</span>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                            </div>
-
-                            <!-- Cobertura Medica -->
-                            <div class="form-section-header mb-3">
-                                <i class="bi bi-hospital me-2 text-primary"></i>
-                                <span class="fw-bold text-uppercase small tracking-wider">Cobertura Médica</span>
-                                <hr class="mt-1">
-                            </div>
-                            <div class="row g-3 mb-5">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Obra Social / Prepaga *</label>
-                                    <select class="form-select" formControlName="medicalCoverage">
-                                        <option value="" disabled>Seleccione una opción</option>
-                                        @for(opt of medicalCoverageList; track opt.value) {
-                                            <option [value]="opt.value">{{ opt.label }}</option>
+                                <!-- Foto de Perfil -->
+                                <div class="text-center mb-5">
+                                    <div class="profile-upload-container mx-auto">
+                                        @if (profileImagePreview) {
+                                            <img [src]="profileImagePreview" class="profile-preview shadow">
                                         }
-                                    </select>
-                                </div>
-                                @if (medicalCoverage.value === OTHER_COVERAGE_KEY) {
-                                    <div class="col-md-6 animate__animated animate__fadeIn">
-                                        <label class="form-label fw-semibold">Nombre de Cobertura *</label>
-                                        <input type="text" class="form-control" formControlName="otherMedicalCoverage" placeholder="¿Cuál es su cobertura?">
+                                        @else {
+                                            <div class="profile-placeholder shadow-sm">
+                                                <i class="bi bi-person-bounding-box"></i>
+                                            </div>
+                                        }
+                                        <input type="file" formControlName="profileImage" (change)="onImageChange($event)" accept="image/*" id="imageInput" class="d-none">
+                                        <label for="imageInput" class="btn btn-dark btn-sm rounded-circle upload-badge">
+                                            <i class="bi bi-camera-fill"></i>
+                                        </label>
                                     </div>
-                                }
-                            </div>
+                                    <div class="mt-2">
+                                        <span class="fw-bold d-block">Foto de Perfil *</span>
+                                        @if (profileImage.invalid && profileImage.touched) {
+                                            <small class="text-danger animate__animated animate__fadeIn">La foto es obligatoria.</small>
+                                        }
+                                    </div>
+                                </div>
 
-                            <!-- Botón Registro -->
-                            <div class="d-grid gap-2">
-                                <button type="submit" class="btn btn-danger btn-lg py-3 fw-bold rounded-3 shadow-sm" [disabled]="registerForm.invalid || isLoading">
-                                    <i class="bi bi-person-plus-fill me-2"></i> REGISTRARSE
-                                </button>
-                                <p class="text-center mt-3">
-                                    ¿Ya tenés una cuenta? <a routerLink="/login" class="text-danger fw-bold text-decoration-none">Iniciá Sesión</a>
-                                </p>
-                            </div>
+                                <div class="form-section-header mb-3">
+                                    <i class="bi bi-person-vcard me-2 text-primary"></i>
+                                    <span class="fw-bold text-uppercase small tracking-wider">Información de Identidad</span>
+                                    <hr class="mt-1">
+                                </div>
 
-                        </form>
+                                <!-- Nombre -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Nombre *</label>
+                                        <input type="text" class="form-control" formControlName="name" placeholder="Ej: Juan">
+                                        @if (name.invalid && (name.dirty || name.touched)) {
+                                            <small class="text-danger mt-1 d-block">
+                                                @if (name.hasError('required')) { 
+                                                    Campo obligatorio
+                                                }
+                                                @else {
+                                                    Formato inválido
+                                                }
+                                            </small>
+                                        }
+                                    </div>
+
+                                    <!-- Apellido -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Apellido *</label>
+                                        <input type="text" class="form-control" formControlName="surname" placeholder="Ej: Pérez">
+                                        @if (surname.invalid && (surname.dirty || surname.touched)) {
+                                            <small class="text-danger mt-1 d-block">
+                                                @if (surname.hasError('required')) { 
+                                                    Campo obligatorio
+                                                }
+                                                @else {
+                                                    Formato inválido
+                                                }
+                                            </small>
+                                        }
+                                    </div>
+
+                                    <!-- DNI -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">DNI *</label>
+                                        <input type="text" class="form-control" formControlName="dni" placeholder="Sin puntos ni letras" inputmode="numeric" (keypress)="onlyNumbers($event)" (input)="onDniInput($event)">
+                                        
+                                        @if (dni.invalid && (dni.dirty || dni.touched)) {
+                                            <small class="text-danger mt-1 d-block animate__animated animate__fadeIn">
+                                                @if (dni.hasError('required'))
+                                                {
+                                                    El DNI es obligatorio.
+                                                }
+                                                @else if (dni.hasError('pattern')) {
+                                                    Solo se admiten números.
+                                                }
+                                                @else {
+                                                    El DNI debe tener entre 7 y 8 números.
+                                                }
+                                            </small>
+                                        }
+                                    </div>
+
+                                    <!-- Fecha de Nacimiento -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Fecha Nacimiento *</label>
+                                        <input type="date" class="form-control" formControlName="dateOfBirth" [max]="getMaxDateForInput()">
+                                        @if (dateOfBirth.invalid && (dateOfBirth.dirty || dateOfBirth.touched)) {
+                                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
+                                                @if (dateOfBirth.errors?.['required']) {
+                                                    <span>La fecha de nacimiento es obligatoria.</span>
+                                                }
+                                                @if (dateOfBirth.errors?.['minAge']) {
+                                                    <span>
+                                                        Debes tener al menos {{ dateOfBirth.errors?.['minAge'].requiredMinAge }} años para registrarte.
+                                                    </span>
+                                                }
+                                                @if (dateOfBirth.errors?.['maxAge']) {
+                                                    <span>
+                                                        La edad máxima permitida es de {{ dateOfBirth.errors?.['maxAge'].requiredMaxAge }} años.
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <!-- Genero -->
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Género *</label>
+                                        <select class="form-select" formControlName="genre">
+                                            <option value="" disabled>Seleccionar...</option>
+                                            <option value="M">Masculino</option>
+                                            <option value="F">Femenino</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-section-header mb-3">
+                                    <i class="bi bi-shield-lock me-2 text-primary"></i>
+                                        <span class="fw-bold text-uppercase small tracking-wider">Credenciales de Acceso</span>
+                                    <hr class="mt-1">
+                                </div>
+
+                                <!-- Email -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">Correo Electrónico *</label>
+                                        <input type="email" class="form-control" formControlName="email" placeholder="nombre@ejemplo.com">
+                                        @if (email.invalid && (email.dirty || email.touched)) {
+                                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
+                                                @if (email.hasError('required')) {
+                                                    <span>Campo obligatorio.</span>
+                                                }
+                                                @if (email.hasError('pattern')) {
+                                                    <span>Formato de correo Electrónico inválido.</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <!-- Contraseña -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Contraseña *</label>
+                                        <input type="password" class="form-control" formControlName="password" placeholder="Mín. 8 caracteres">
+                                        @if (password.invalid && (password.dirty || password.touched)) {
+                                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
+                                                @if (password.hasError('required')) {
+                                                    <span>Campo obligatorio.</span>
+                                                }
+                                                @if (password.hasError('minlength')) {
+                                                    <span>La longitud mínima es de 8 caracteres.</span>
+                                                }
+                                                @if (password.hasError('maxlength')) {
+                                                    <span>La longitud máxima es de 25 caracteres.</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <!-- Repetir Contraseña -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Repetir Contraseña *</label>
+                                        <input type="password" class="form-control" formControlName="repeatPassword">
+                                        @if (repeatPassword.invalid && (repeatPassword.dirty || repeatPassword.touched)) {
+                                            <div class="alert alert-danger mt-2 p-2" aria-live="assertive">
+                                                @if (repeatPassword.hasError('required')) {
+                                                    <span>Campo obligatorio.</span>
+                                                }
+                                                @if (repeatPassword.hasError('noMatch')) {
+                                                    <span>Las contraseñas no coinciden.</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Cobertura Medica -->
+                                <div class="form-section-header mb-3">
+                                    <i class="bi bi-hospital me-2 text-primary"></i>
+                                    <span class="fw-bold text-uppercase small tracking-wider">Cobertura Médica</span>
+                                    <hr class="mt-1">
+                                </div>
+                                <div class="row g-3 mb-5">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Obra Social / Prepaga *</label>
+                                        <select class="form-select" formControlName="medicalCoverage">
+                                            <option value="" disabled>Seleccione una opción</option>
+                                            @for(opt of medicalCoverageList; track opt.value) {
+                                                <option [value]="opt.value">{{ opt.label }}</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    @if (medicalCoverage.value === OTHER_COVERAGE_KEY) {
+                                        <div class="col-md-6 animate__animated animate__fadeIn">
+                                            <label class="form-label fw-semibold">Nombre de Cobertura *</label>
+                                            <input type="text" class="form-control" formControlName="otherMedicalCoverage" placeholder="¿Cuál es su cobertura?">
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Botón Registro -->
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-danger btn-lg py-3 fw-bold rounded-3 shadow-sm" [disabled]="registerForm.invalid || isLoading">
+                                        <i class="bi bi-person-plus-fill me-2"></i> REGISTRARSE
+                                    </button>
+                                    <p class="text-center mt-3">
+                                        ¿Ya tenés una cuenta? <a routerLink="/login" class="text-danger fw-bold text-decoration-none">Iniciá Sesión</a>
+                                    </p>
+                                </div>
+
+                            </form>
+                        }
+                        @else {
+                            <div class="text-center py-5">
+                                <app-spinner />
+                            </div>
+                        }
                     </div>
                 </div>
             </div>

@@ -12,51 +12,55 @@
         </h1>
 
         <!-- FORMULARIO DE LOGIN -->
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" id="login-form" role="form"
-            [attr.aria-disabled]="isLoading ? 'true' : null">
+        @if (loginForm) {
+            <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" id="login-form" role="form" [attr.aria-disabled]="isLoading ? 'true' : null">
 
-            <!-- Correo Electronico -->
-            <div class="mb-3">
-                <label for="email" class="form-label">Correo Electrónico</label>
-                <input type="email" formControlName="email" class="form-control form-control-lg" id="email" required>
-                @if (email.invalid && (email.dirty || email.touched)) {
-                    <div class="alert alert-danger mt-2">
-                        @if (email.hasError('required')) {
-                            <span>Campo obligatorio.</span>
-                        }
-                        @if (email.hasError('pattern')) {
-                            <span>Formato de correo Electrónico inválido.</span>
-                        }
-                    </div>
-                }
+                <!-- Correo Electronico -->
+                <div class="mb-3">
+                    <label for="email" class="form-label">Correo Electrónico</label>
+                    <input type="email" formControlName="email" class="form-control form-control-lg" id="email" required>
+                    @if (email.invalid && (email.dirty || email.touched)) {
+                        <div class="alert alert-danger mt-2">
+                            @if (email.hasError('required')) {
+                                <span>Campo obligatorio.</span>
+                            }
+                            @if (email.hasError('pattern')) {
+                                <span>Formato de correo Electrónico inválido.</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- Contraseña -->
+                <div class="mb-4">
+                    <label for="password" class="form-label">Contraseña</label>
+                    <input type="password" formControlName="password" class="form-control form-control-lg" id="password" required>
+                    @if (password.invalid && (password.dirty || password.touched)) {
+                        <div class="alert alert-danger mt-2">
+                            @if (password.hasError('required')) {
+                                <span>Campo obligatorio.</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- Botón de Login -->
+                <div class="d-grid mt-4">
+                    <input type="submit" class="btn btn-danger btn-lg login-btn-custom-red" value="Ingresar" [disabled]="loginForm.invalid || isLoading">
+                </div>
+
+                <!-- Enlace para registrarse -->
+                <p class="text-center mt-3 mb-0 user-login">
+                    No tenes cuenta?
+                    <a routerLink="/register" class="fw-semibold">Registrarse</a>
+                </p>
+
+            </form>
+        }
+        @else {
+            <div class="text-center py-5">
+                <app-spinner />
             </div>
-
-            <!-- Contraseña -->
-            <div class="mb-4">
-                <label for="password" class="form-label">Contraseña</label>
-                <input type="password" formControlName="password" class="form-control form-control-lg" id="password"
-                    required>
-                @if (password.invalid && (password.dirty || password.touched)) {
-                    <div class="alert alert-danger mt-2">
-                        @if (password.hasError('required')) {
-                            <span>Campo obligatorio.</span>
-                        }
-                    </div>
-                }
-            </div>
-
-            <!-- Botón de Login -->
-            <div class="d-grid mt-4">
-                <input type="submit" class="btn btn-danger btn-lg login-btn-custom-red" value="Ingresar" [disabled]="loginForm.invalid || isLoading">
-            </div>
-
-            <!-- Enlace para registrarse -->
-            <p class="text-center mt-3 mb-0 user-login">
-                No tenes cuenta?
-                <a routerLink="/register" class="fw-semibold">Registrarse</a>
-            </p>
-
-        </form>
+        }
     </div>
 </div>
-

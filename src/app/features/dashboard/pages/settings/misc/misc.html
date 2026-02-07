@@ -1,0 +1,22 @@
+<div class="card mt-4 shadow-sm border-0 rounded-3">
+
+    <!-- Header de la Tarjeta -->
+    <div class="card-header bg-light py-3">
+        <h5 class="mb-0 text-secondary fw-bold">
+            <i class="bi bi-shield-check me-2"></i> Configuración General
+        </h5>
+    </div>
+
+    <!-- Cuerpo de la Tarjeta -->
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between p-2 border rounded-3 bg-white">
+            <div>
+                <h6 class="mb-1 fw-bold">Seguridad reCAPTCHA</h6>
+                <p class="text-muted small mb-0">Habilita/Deshabilita la verificación visual en Login y Registro.</p>
+            </div>
+            <div class="form-check form-switch fs-4">
+                <input class="form-check-control form-check-input custom-switch" type="checkbox" role="switch" [(ngModel)]="isRecaptchaEnabled" (change)="onRecaptchaToggleChange()">
+            </div>
+        </div>
+    </div>
+</div>

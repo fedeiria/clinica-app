@@ -2,6 +2,16 @@
 $bg-card: #ffffff;
 $radius: 1rem;
 
+.statistics-wrapper {
+  width: 100%;
+  padding: 1.5rem; // Este es el margen interno que evita que pegue al borde
+  margin: 0 auto;
+
+  @media (max-width: 768px) {
+    padding: 1rem; // Un poco menos de espacio en móviles
+  }
+}
+
 .stat-card {
   background-color: $bg-card;
   border-radius: $radius;
@@ -26,10 +36,11 @@ $radius: 1rem;
 .chart-container {
   position: relative;
   width: 100%;
-  height: 300px; // Altura fija para mantener orden visual
+  min-height: 300px;
+  height: auto;
   
   @media (max-width: 768px) {
-    height: 250px;
+    min-height: 250px;
   }
 }
 

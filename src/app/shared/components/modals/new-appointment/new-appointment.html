@@ -50,8 +50,8 @@
                     <div class="mb-4">
                         <select formControlName="specialty" class="form-select" (change)="onSpecialtyChange()">
                             <option value="" disabled>-- Seleccione especialidad --</option>
-                            @for (specialty of specialtiesList; track specialty) {
-                                <option [value]="specialty">{{ specialty }}</option>
+                            @for (specialty of specialties(); track specialty.id) {
+                                <option [value]="specialty.name">{{ specialty.name }}</option>
                             }
                         </select>
                     </div>
