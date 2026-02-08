@@ -9,4 +9,6 @@ import { RouterLink } from '@angular/router';
 })
 export class Welcome {
 
+  // Obtiene el año actual para mostrarlo en el pie de página
+  public currentYear: number = new Date().getFullYear();
 }
